@@ -1,0 +1,62 @@
+{
+  "website": {
+    "name": "Motos Ejemplo",
+    "telephone": "+5491100000000",
+    "telephoneSecondary": "-",
+    "email": "contacto@example.test",
+    "instagram": "https://example.test/instagram",
+    "facebook": "https://example.test/facebook",
+    "twitter": "-",
+    "x": "-",
+    "tiktok": "-",
+    "address": "Calle Ejemplo 123, Ciudad Ejemplo",
+    "ubication": "https://example.test/mapa",
+    "description": "Concesionaria de ejemplo para tests de contrato."
+  },
+  "hours": [
+    {
+      "days": "Lunes a Viernes",
+      "time": "9:00 a 13:00 y 16:00 a 20:00 hs"
+    },
+    {
+      "days": "Sábados",
+      "time": "9:30 a 13:00 hs"
+    }
+  ],
+  "colors": {
+    "primary": "#ffffff",
+    "secondary": "#a6d930",
+    "primaryDark": "#0a0a0a",
+    "secondaryDark": "#c8f040"
+  },
+  "filters": [
+    "0km",
+    "Usadas",
+    "Calle & Naked",
+    "Trail & Aventura"
+  ],
+  "brands": [
+    {
+      "name": "Marca B",
+      "logo": "/images/brand-b.svg"
+    },
+    {
+      "name": "Marca C",
+      "logo": "/images/brand-c.svg"
+    },
+    {
+      "name": "Marca D",
+      "logo": "/images/brand-d.svg"
+    }
+  ],
+  "reviews": [],
+  "accessoryFilters": [
+    "Cascos",
+    "Indumentaria",
+    "Lubricantes",
+    "Cubiertas",
+    "Transmisión",
+    "Repuestos",
+    "Accesorios"
+  ]
+}

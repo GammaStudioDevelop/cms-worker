@@ -1,0 +1,32 @@
+{
+  "website": {
+    "name": "Tienda Ejemplo",
+    "telephone": "+5491100000000",
+    "email": "contacto@example.test",
+    "facebook": "-",
+    "instagram": "https://example.test/instagram",
+    "tiktok": "-",
+    "x": "-",
+    "carouselText": [
+      "FORMA DE PAGO: EFECTIVO O TRANSFERENCIA",
+      "OFERTA DE PRUEBA"
+    ],
+    "heroDescription": "Descripcion de ejemplo.",
+    "heroImg": "/images/hero-ejemplo.webp",
+    "carouselName": "",
+    "address": "Ciudad Ejemplo, Argentina"
+  },
+  "filters": [
+    "Remeras",
+    "Camisas y Blusas",
+    "Pantalones",
+    "Sweaters y buzos"
+  ],
+  "colors": {
+    "primary": "#FAF6F0",
+    "primaryDark": "#1E1714",
+    "secondary": "#241C18",
+    "secondaryDark": "#FAF6F0"
+  },
+  "reviews": []
+}

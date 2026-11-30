@@ -1,0 +1,68 @@
+{
+  "accessories": [
+    {
+      "id": 1,
+      "name": "Accesorio de ejemplo 1",
+      "brand": "Marca X",
+      "category": "Cascos",
+      "price": 145000,
+      "stock": true,
+      "hidden": false,
+      "fitment": "Para el piloto",
+      "compatibleModels": [],
+      "installation": false,
+      "description": "Accesorio de ejemplo 1.",
+      "images": [
+        "/images/accesorio-1.webp"
+      ]
+    },
+    {
+      "id": 2,
+      "name": "Accesorio de ejemplo 2",
+      "brand": "Marca X",
+      "category": "Lubricantes",
+      "price": 38000,
+      "stock": true,
+      "hidden": false,
+      "fitment": "Universal",
+      "compatibleModels": [],
+      "installation": true,
+      "description": "Accesorio de ejemplo 2.",
+      "images": [
+        "/images/accesorio-2.webp"
+      ]
+    },
+    {
+      "id": 3,
+      "name": "Accesorio de ejemplo 3",
+      "brand": "Marca X",
+      "category": "Transmisión",
+      "price": 125000,
+      "stock": true,
+      "hidden": false,
+      "fitment": "Consultar",
+      "compatibleModels": [],
+      "installation": true,
+      "description": "Accesorio de ejemplo 3.",
+      "images": [
+        "/images/accesorio-3.webp"
+      ]
+    },
+    {
+      "id": 4,
+      "name": "Accesorio de ejemplo 4",
+      "brand": "Marca X",
+      "category": "Cubiertas",
+      "price": 98000,
+      "stock": true,
+      "hidden": false,
+      "fitment": "Consultar",
+      "compatibleModels": [],
+      "installation": true,
+      "description": "Accesorio de ejemplo 4.",
+      "images": [
+        "/images/accesorio-4.webp"
+      ]
+    }
+  ]
+}

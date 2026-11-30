@@ -1,0 +1,90 @@
+{
+  "website": {
+    "name": "Salon Ejemplo",
+    "shortName": "Ejemplo",
+    "tagline": "Multiespacio • Ciudad Ejemplo",
+    "telephone": "5491100000000",
+    "phoneDisplay": "11 0000-0000",
+    "email": "-",
+    "instagram": "https://example.test/instagram",
+    "instagramUser": "@ejemplo",
+    "facebook": "https://example.test/facebook",
+    "facebookUser": "ejemplo",
+    "tiktok": "-",
+    "twitter": "-",
+    "x": "-",
+    "address": "Calle Ejemplo 123, Ciudad Ejemplo",
+    "streetAddress": "Calle Ejemplo 123",
+    "ubication": "https://example.test/mapa",
+    "mapQuery": "Salon Ejemplo, Calle Ejemplo 123",
+    "hours": "Visitas con cita previa",
+    "city": "Ciudad Ejemplo",
+    "province": "Provincia Ejemplo",
+    "description": "Salon de eventos de ejemplo para tests de contrato."
+  },
+  "hero": {
+    "heroImg": "/media/salon.webp",
+    "heroImgSecondary": "/media/musica.webp"
+  },
+  "colors": {
+    "primary": "#FAF7F2",
+    "secondary": "#16141B",
+    "tertiary": "#F1ECE4",
+    "accent": "#B46D1E",
+    "glow": "#8B6CFF",
+    "primaryDark": "#0E0D12",
+    "secondaryDark": "#F3EEE6",
+    "tertiaryDark": "#18161F",
+    "accentDark": "#E9A95B",
+    "glowDark": "#6B4BFF"
+  },
+  "filters": [
+    "Eventos sociales",
+    "Eventos corporativos",
+    "Eventos culturales",
+    "Charlas y capacitaciones"
+  ],
+  "reviews": {
+    "eyebrow": "Resenas",
+    "title": "Lo que dicen de nosotros",
+    "description": "Texto de ejemplo.",
+    "google": {
+      "rating": 4.5,
+      "count": 10,
+      "url": "https://example.test/resenas"
+    },
+    "items": [
+      {
+        "id": 1,
+        "name": "Cliente Uno",
+        "rating": 5,
+        "date": "2026-01-01",
+        "quote": "Resena de ejemplo."
+      },
+      {
+        "id": 2,
+        "name": "Cliente Dos",
+        "rating": 4,
+        "date": "2026-01-02",
+        "quote": "Otra resena de ejemplo."
+      }
+    ]
+  },
+  "amenities": [
+    {
+      "name": "Multiespacio",
+      "detail": "Salón y patio que se combinan o se usan por separado según tu evento.",
+      "icon": "space"
+    },
+    {
+      "name": "Patio al aire libre",
+      "detail": "Césped, árbol y guirnaldas de luces para recepciones y noches de verano.",
+      "icon": "patio"
+    },
+    {
+      "name": "Sonido e iluminación",
+      "detail": "Equipamiento para musicalizar y ambientar, con luces que cambian el clima del salón.",
+      "icon": "sound"
+    }
+  ]
+}

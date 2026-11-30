@@ -1,0 +1,8 @@
+node_modules
+.wrangler
+dist
+.dev.vars*
+
+PROGRESO.md
+docs/inventario/
+docs/compatibilidad-v0.1.md

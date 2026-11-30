@@ -1,0 +1,13 @@
+{
+  "name": "cms-worker-test",
+  "main": "../src/index.ts",
+  "compatibility_date": "2026-01-01",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "r2_buckets": [{ "binding": "BUCKET", "bucket_name": "test-bucket" }],
+  "d1_databases": [{ "binding": "DB", "database_name": "test-db", "database_id": "00000000-0000-0000-0000-000000000000" }],
+  "kv_namespaces": [{ "binding": "CACHE", "id": "test-cache" }],
+  "vars": {
+    "ACCESS_TEAM_DOMAIN": "test-team.cloudflareaccess.com",
+    "ACCESS_AUD": "test-aud-0000"
+  }
+}

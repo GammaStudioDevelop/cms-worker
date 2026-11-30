@@ -1,0 +1,137 @@
+{
+  "products": [
+    {
+      "id": "moto-1",
+      "name": "Vehículo de ejemplo 1",
+      "type": "Moto",
+      "condition": "0km",
+      "price": 23500000,
+      "brand": "Marca A",
+      "model": "Modelo 1",
+      "year": 2026,
+      "km": 0,
+      "displacement": 645,
+      "engine": "Motor de ejemplo",
+      "power": "Potencia de ejemplo",
+      "transmission": "6 velocidades",
+      "color": "Color de ejemplo",
+      "category": [
+        "0km",
+        "Trail & Aventura"
+      ],
+      "stock": true,
+      "carousel": false,
+      "hidden": false,
+      "description": "Descripcion de ejemplo 1.",
+      "images": [
+        "/images/moto-1.webp"
+      ]
+    },
+    {
+      "id": "moto-2",
+      "name": "Vehículo de ejemplo 2",
+      "type": "Moto",
+      "condition": "0km",
+      "price": 10490000,
+      "brand": "Marca A",
+      "model": "Modelo 2",
+      "year": 2026,
+      "km": 0,
+      "displacement": 245,
+      "engine": "Motor de ejemplo",
+      "power": "Potencia de ejemplo",
+      "transmission": "6 velocidades",
+      "color": "Color de ejemplo",
+      "category": [
+        "0km",
+        "Trail & Aventura"
+      ],
+      "stock": true,
+      "carousel": false,
+      "hidden": true,
+      "description": "Descripcion de ejemplo 2.",
+      "images": [
+        "/images/moto-2.webp"
+      ]
+    },
+    {
+      "id": "moto-3",
+      "name": "Vehículo de ejemplo 3",
+      "type": "Moto",
+      "condition": "0km",
+      "price": 38785000,
+      "brand": "Marca A",
+      "model": "Modelo 3",
+      "year": 2026,
+      "km": 0,
+      "displacement": 1000,
+      "engine": "Motor de ejemplo",
+      "power": "Potencia de ejemplo",
+      "transmission": "6 Velocidades",
+      "color": "Color de ejemplo",
+      "category": [
+        "0km"
+      ],
+      "stock": true,
+      "carousel": false,
+      "hidden": false,
+      "description": "Descripcion de ejemplo 3.",
+      "images": [
+        "/images/moto-3.webp"
+      ]
+    },
+    {
+      "id": "moto-4",
+      "name": "Vehículo de ejemplo 4",
+      "type": "Moto",
+      "condition": "0km",
+      "brand": "Marca B",
+      "model": "Modelo 4",
+      "year": 2026,
+      "km": 0,
+      "engine": "Motor de ejemplo",
+      "displacement": 300,
+      "transmission": "6 velocidades",
+      "price": 13900000,
+      "description": "Descripcion de ejemplo 4.",
+      "category": [
+        "0km",
+        "Trail & Aventura"
+      ],
+      "stock": true,
+      "carousel": true,
+      "hidden": false,
+      "images": [
+        "/images/moto-4.webp"
+      ]
+    },
+    {
+      "id": "moto-5",
+      "name": "Vehículo de ejemplo 5",
+      "type": "Moto",
+      "condition": "0km",
+      "brand": "Marca C",
+      "model": "Modelo 5",
+      "year": 2026,
+      "km": 0,
+      "engine": "Motor de ejemplo",
+      "displacement": 180,
+      "transmission": "5 velocidades",
+      "price": 7472931,
+      "description": "Descripcion de ejemplo 5.",
+      "category": [
+        "0km",
+        "Trail & Aventura",
+        "Enduro & Cross"
+      ],
+      "stock": true,
+      "carousel": true,
+      "hidden": false,
+      "images": [
+        "/images/moto-5.webp"
+      ],
+      "power": "Potencia de ejemplo",
+      "color": "Color de ejemplo"
+    }
+  ]
+}

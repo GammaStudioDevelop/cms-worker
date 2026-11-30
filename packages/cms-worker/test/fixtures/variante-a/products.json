@@ -1,0 +1,109 @@
+{
+  "products": [
+    {
+      "name": "Producto de ejemplo 1",
+      "price": 19000,
+      "category": [
+        "Remeras"
+      ],
+      "talles": [
+        {
+          "name": "ÚNICO",
+          "stock": true
+        }
+      ],
+      "carousel": false,
+      "hidden": false,
+      "new": true,
+      "description": "Descripcion de ejemplo 1.",
+      "images": [
+        "/images/producto-1.webp"
+      ],
+      "id": "prod-1"
+    },
+    {
+      "name": "Producto de ejemplo 2",
+      "price": 30000,
+      "category": [
+        "Camisas y Blusas"
+      ],
+      "talles": [
+        {
+          "name": "NEGRO",
+          "stock": true
+        },
+        {
+          "name": "AZUL",
+          "stock": true
+        }
+      ],
+      "carousel": false,
+      "hidden": false,
+      "new": true,
+      "description": "Descripcion de ejemplo 2.",
+      "images": [
+        "/images/producto-2.webp"
+      ],
+      "id": "prod-2"
+    },
+    {
+      "name": "Producto de ejemplo 3",
+      "price": 39000,
+      "category": [
+        "Pantalones"
+      ],
+      "talles": [
+        {
+          "name": "BEIGE",
+          "stock": true
+        }
+      ],
+      "carousel": true,
+      "hidden": true,
+      "new": true,
+      "description": "Descripcion de ejemplo 3.",
+      "images": [
+        "/images/producto-3.webp"
+      ],
+      "id": "prod-3",
+      "updatedAt": "2026-11-02T22:22:44.052Z"
+    },
+    {
+      "name": "Producto de ejemplo 4",
+      "price": 38000,
+      "category": [
+        "Sweaters y buzos"
+      ],
+      "talles": [
+        {
+          "name": "BLANCO",
+          "stock": true
+        }
+      ],
+      "carousel": false,
+      "hidden": false,
+      "new": true,
+      "description": "Descripcion de ejemplo 4.",
+      "images": [
+        "/images/producto-4.webp"
+      ],
+      "id": "prod-4"
+    },
+    {
+      "name": "Producto de ejemplo 5",
+      "price": 38000,
+      "category": [
+        "Remeras"
+      ],
+      "talles": [],
+      "carousel": false,
+      "hidden": true,
+      "new": false,
+      "description": "Descripcion de ejemplo 5.",
+      "images": [
+        "/images/producto-5.webp"
+      ],
+      "id": "prod-5"
+    }
+  ]
+}

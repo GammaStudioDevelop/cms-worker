@@ -1,0 +1,10 @@
+{
+  "name": "cms-worker-monorepo",
+  "private": true,
+  "license": "MIT",
+  "packageManager": "pnpm@11.2.2",
+  "scripts": {
+    "typecheck": "pnpm --filter @gammastudio/cms-worker typecheck",
+    "test": "pnpm --filter @gammastudio/cms-worker test"
+  }
+}

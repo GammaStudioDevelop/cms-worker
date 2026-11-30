@@ -1,0 +1,56 @@
+{
+  "products": [
+    {
+      "id": 1,
+      "name": "Formato fiesta",
+      "description": "Pista libre, luces y música con DJ o banda en el escenario. El salón y el patio se abren para que la noche no tenga techo: cumpleaños, casamientos, egresos y celebraciones de empresa.",
+      "category": [
+        "Eventos sociales"
+      ],
+      "features": [
+        "Pista de baile",
+        "Salón + patio",
+        "Luces y sonido"
+      ],
+      "stock": true,
+      "images": [
+        "/media/formato-1.webp"
+      ]
+    },
+    {
+      "id": 2,
+      "name": "Formato cena show",
+      "description": "Mesas vestidas frente al escenario, menú de la cocina del salon y un show en vivo como protagonista. Ideal para fines de año, aniversarios y noches especiales.",
+      "category": [
+        "Eventos culturales"
+      ],
+      "features": [
+        "Mesas al escenario",
+        "Menú propio",
+        "Show en vivo"
+      ],
+      "stock": true,
+      "images": [
+        "/media/formato-2.webp"
+      ],
+      "hidden": true
+    },
+    {
+      "id": 3,
+      "name": "Formato aula",
+      "description": "Sillas en filas, pantalla, proyector y sonido para que todos vean y escuchen bien. Para charlas, capacitaciones, presentaciones y talleres, con coffee break a cargo de nuestra cocina.",
+      "category": [
+        "Charlas y capacitaciones"
+      ],
+      "features": [
+        "Proyector",
+        "Sonido",
+        "Coffee break"
+      ],
+      "stock": true,
+      "images": [
+        "/media/formato-3.webp"
+      ]
+    }
+  ]
+}
