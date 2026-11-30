@@ -2,6 +2,17 @@
 
 Formato: cada versión lista **Seguridad** primero, para saber qué sitios hay que actualizar.
 
+## v0.2.1 — 2026-11-30
+
+### Seguridad
+- Sin cambios.
+
+### Cambios
+- La raíz del repo reexpone el paquete (`main`/`exports` → `packages/cms-worker/src/index.ts`), así que se instala con `github:GammaStudioDevelop/cms-worker#v0.2.1`, sin `&path:`. Con pnpm 9 (el de Cloudflare Workers Builds) el selector `&path:` no instalaba el subpaquete y el build fallaba con `Could not resolve "@gammastudio/cms-worker"`.
+
+### Compatibilidad
+- Los sitios cambian la dependencia a `github:GammaStudioDevelop/cms-worker#v0.2.1`. Sin cambios de código ni de configuración.
+
 ## v0.2.0 — 2026-11-30
 
 Se quita la optimización de imágenes del servidor (jSquash/WASM). Los paneles ya optimizan en el navegador (WebP, y AVIF para el Hero) y suben con `optimize=0`; en producción el Worker nunca llegó a optimizar por los límites de CPU, y el WASM era ~90 % del bundle.

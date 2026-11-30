@@ -1,7 +1,18 @@
 {
   "name": "cms-worker-monorepo",
+  "version": "0.2.1",
   "private": true,
   "license": "MIT",
+  "type": "module",
+  "description": "Instalable desde git sin subdirectorio: la raíz reexpone packages/cms-worker.",
+  "main": "./packages/cms-worker/src/index.ts",
+  "types": "./packages/cms-worker/src/index.ts",
+  "exports": {
+    ".": "./packages/cms-worker/src/index.ts"
+  },
+  "files": [
+    "packages/cms-worker/src"
+  ],
   "packageManager": "pnpm@11.2.2",
   "scripts": {
     "typecheck": "pnpm --filter @gammastudio/cms-worker typecheck",

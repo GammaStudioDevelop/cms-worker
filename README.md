@@ -4,7 +4,7 @@ Librería para armar el backend de un CMS liviano sobre **Cloudflare Workers**: 
 
 Qué resuelve: login con Access (validación del JWT), CSRF, lectura/escritura de `data.json` y `products.json` con control de concurrencia, subida validada de imágenes (optimizadas en el panel, en el navegador), servido de imágenes, deploy hook, redirección canónica e IndexNow opcional.
 
-## Estado (v0.2.0)
+## Estado (v0.2.1)
 
 | Pieza | Estado |
 | --- | --- |
@@ -34,7 +34,7 @@ Fijá siempre un tag. En el `package.json` del sitio:
 ```json
 {
   "dependencies": {
-    "@gammastudio/cms-worker": "github:GammaStudioDevelop/cms-worker#v0.2.0&path:/packages/cms-worker"
+    "@gammastudio/cms-worker": "github:GammaStudioDevelop/cms-worker#v0.2.1"
   }
 }
 ```
@@ -42,7 +42,7 @@ Fijá siempre un tag. En el `package.json` del sitio:
 O por línea de comandos:
 
 ```bash
-pnpm add "@gammastudio/cms-worker@github:GammaStudioDevelop/cms-worker#v0.2.0&path:/packages/cms-worker"
+pnpm add "@gammastudio/cms-worker@github:GammaStudioDevelop/cms-worker#v0.2.1"
 ```
 
 Notas:
