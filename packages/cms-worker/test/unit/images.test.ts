@@ -11,7 +11,6 @@ import {
   sanitizeBaseName,
   serveImage,
 } from '../../src/core/images';
-import type { ImageCodecs } from '../../src/core/optimize';
 import type { CmsConfig } from '../../src/config';
 import { clearBucket, listKeys, makeConfig, makeEnv, pngBytes } from '../helpers/security';
 import { IMG, MIME } from '../helpers/contract';
@@ -52,25 +51,6 @@ async function get(path: string, config = makeConfig(), method = 'GET'): Promise
 
 async function bytesOf(key: string): Promise<Uint8Array> {
   return new Uint8Array(await (await env.BUCKET.get(key))!.arrayBuffer());
-}
-
-/** Codecs falsos: "codifican" devolviendo cabeceras válidas de webp/avif. */
-function fakeCodecs(overrides: Partial<ImageCodecs> = {}): ImageCodecs {
-  return {
-    async decode() {
-      return { data: new Uint8ClampedArray(4 * 4), width: 2, height: 2 };
-    },
-    async resize(img, width, height) {
-      return { data: img.data, width, height };
-    },
-    async encodeWebp() {
-      return IMG.webp.slice().buffer;
-    },
-    async encodeAvif() {
-      return IMG.avif.slice().buffer;
-    },
-    ...overrides,
-  };
 }
 
 beforeEach(() => clearBucket(env.BUCKET));
@@ -306,9 +286,7 @@ describe('handleUpload (req. 3)', () => {
 
   it('bytes no imagen con .png e image/png -> 415 tambien sin optimize=0', async () => {
     for (const fields of [{ optimize: '0' }, {}] as Record<string, string>[]) {
-      const r = await upload({ bytes: 'not an image', type: 'image/png', name: 'a.png' }, fields, makeConfig(), {
-        codecs: fakeCodecs(),
-      });
+      const r = await upload({ bytes: 'not an image', type: 'image/png', name: 'a.png' }, fields);
       expect(r.status).toBe(415);
     }
     expect(await listKeys(env.BUCKET)).toEqual([]);
@@ -389,120 +367,40 @@ describe('handleUpload (req. 3)', () => {
     expect(await listKeys(env.BUCKET)).toEqual(['media/foto.webp']);
   });
 
-  it('optimiza con codecs inyectados: guarda .webp con image/webp', async () => {
-    const r = await upload({ bytes: IMG.png }, { filename: 'opt.png' }, makeConfig(), { codecs: fakeCodecs() });
+  it('sin optimize=0 tampoco convierte: un JPEG se guarda como .jpg con optimized:false', async () => {
+    const r = await upload({ bytes: IMG.jpeg, type: 'image/jpeg', name: 'foto.jpg' }, { filename: 'sin-flag' });
     expect(r.status).toBe(200);
-    expect(r.body).toMatchObject({ name: 'opt.webp', url: `${ORIGIN}/images/opt.webp`, optimized: true, avifKey: null });
-    expect(await listKeys(env.BUCKET)).toEqual(['images/opt.webp']);
-    expect((await env.BUCKET.head('images/opt.webp'))?.httpMetadata?.contentType).toBe('image/webp');
-  });
-
-  it('avif=1 genera .webp + .avif con el mismo nombre base y no pisa ninguno', async () => {
-    await env.BUCKET.put('images/hero.avif', IMG.avif);
-    const r = await upload({ bytes: IMG.jpeg }, { filename: 'hero', avif: '1' }, makeConfig(), { codecs: fakeCodecs(), now: () => 99 });
-    const base = `hero-${(99).toString(36)}`;
-    expect(r.body).toMatchObject({ name: `${base}.webp`, avifKey: `images/${base}.avif`, avifUrl: `${ORIGIN}/images/${base}.avif` });
-    expect((await listKeys(env.BUCKET)).sort()).toEqual(['images/hero.avif', `images/${base}.avif`, `images/${base}.webp`].sort());
-  });
-
-  it('avif=1 se ignora si avifForHero=false', async () => {
-    const r = await upload({ bytes: IMG.jpeg }, { filename: 'h', avif: '1' }, makeConfig({ images: { avifForHero: false } }), {
-      codecs: fakeCodecs(),
+    expect(r.body).toMatchObject({
+      success: true,
+      key: 'images/sin-flag.jpg',
+      name: 'sin-flag.jpg',
+      url: `${ORIGIN}/images/sin-flag.jpg`,
+      contentType: 'image/jpeg',
+      size: IMG.jpeg.byteLength,
+      optimized: false,
+      optimizeError: null,
+      avifKey: null,
+      avifUrl: null,
+      backgroundRemoved: false,
+      removeBgError: null,
     });
-    expect(r.body.avifKey).toBeNull();
+    expect(r.body).not.toHaveProperty('width');
+    expect(await listKeys(env.BUCKET)).toEqual(['images/sin-flag.jpg']);
+    expect(await bytesOf('images/sin-flag.jpg')).toEqual(IMG.jpeg);
+    expect((await env.BUCKET.head('images/sin-flag.jpg'))?.httpMetadata?.contentType).toBe('image/jpeg');
   });
 
-  it('L2: si jSquash no puede decodificar -> 415 y no guarda nada', async () => {
-    const codecs = fakeCodecs({
-      async decode() {
-        throw new Error('boom');
-      },
-    });
-    const r = await upload({ bytes: IMG.png, type: 'text/html' }, { filename: 'falla' }, makeConfig(), { codecs });
-    expect(r.status).toBe(415);
-    expect(r.body.success).toBe(false);
-    expect(JSON.stringify(r.body)).not.toContain('boom');
-    expect(await listKeys(env.BUCKET)).toEqual([]);
-  });
-
-  it('L2: decodifica bien y falla el encode -> guarda el original validado', async () => {
-    const codecs = fakeCodecs({
-      async encodeWebp() {
-        throw new Error('boom');
-      },
-    });
-    const r = await upload({ bytes: IMG.png, type: 'text/html' }, { filename: 'enc', avif: '1' }, makeConfig(), { codecs });
+  it('optimize=1 y avif=1 se aceptan y se ignoran: un solo objeto, sin .avif hermano', async () => {
+    const r = await upload({ bytes: IMG.png }, { filename: 'hero', optimize: '1', avif: '1' });
     expect(r.status).toBe(200);
-    expect(r.body).toMatchObject({ name: 'enc.png', optimized: false, avifKey: null });
-    expect(typeof r.body.optimizeError).toBe('string');
-    expect(String(r.body.optimizeError)).not.toContain('boom');
-    expect(await listKeys(env.BUCKET)).toEqual(['images/enc.png']);
-    expect((await env.BUCKET.head('images/enc.png'))?.httpMetadata?.contentType).toBe('image/png');
+    expect(r.body).toMatchObject({ name: 'hero.png', optimized: false, optimizeError: null, avifKey: null, avifUrl: null });
+    expect(await listKeys(env.BUCKET)).toEqual(['images/hero.png']);
   });
 
-  it('L2: políglota magic-JPEG + HTML con jSquash real -> 415 y no guarda nada', async () => {
-    const html = new TextEncoder().encode('<html><script>alert(1)</script></html>');
-    // sin SOF: cabecera ilegible
-    const bare = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, ...html]);
-    // con un SOF válido (cabecera de IMG.jpeg hasta antes de SOS) y HTML en lugar de los datos
-    const sos = IMG.jpeg.findIndex((b, i) => b === 0xff && IMG.jpeg[i + 1] === 0xda);
-    const withSof = new Uint8Array([...IMG.jpeg.subarray(0, sos), ...html]);
-    for (const [i, bytes] of [bare, withSof].entries()) {
-      const r = await upload({ bytes, type: 'image/jpeg' }, { filename: `poly${i}` });
-      expect(r.status, `caso ${i}`).toBe(415);
-    }
-    expect(await listKeys(env.BUCKET)).toEqual([]);
-  }, 30_000);
-
-  describe('L3: límite de píxeles antes del decode', () => {
-    /** PNG con IHDR que declara w x h (sin datos: nunca debería llegar al decoder). */
-    const pngDeclaring = (w: number, h: number) => {
-      const b = new Uint8Array(33);
-      b.set([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13, 0x49, 0x48, 0x44, 0x52]);
-      new DataView(b.buffer).setUint32(16, w);
-      new DataView(b.buffer).setUint32(20, h);
-      return b;
-    };
-    const neverDecode = () =>
-      fakeCodecs({
-        async decode() {
-          throw new Error('no debería decodificar');
-        },
-      });
-
-    it('20000x20000 -> 413 sin llamar al decoder y sin guardar', async () => {
-      const r = await upload({ bytes: pngDeclaring(20000, 20000) }, { filename: 'bomba' }, makeConfig(), { codecs: neverDecode() });
-      expect(r.status).toBe(413);
-      expect(await listKeys(env.BUCKET)).toEqual([]);
-    });
-
-    it('respeta images.maxPixels', async () => {
-      const cfg = makeConfig({ images: { maxPixels: 100 } });
-      const big = await upload({ bytes: pngDeclaring(11, 10) }, { filename: 'x' }, cfg, { codecs: neverDecode() });
-      expect(big.status).toBe(413);
-      const ok = await upload({ bytes: pngDeclaring(10, 10) }, { filename: 'y' }, cfg, { codecs: fakeCodecs() });
-      expect(ok.status).toBe(200);
-    });
-
-    it('cabecera ilegible -> 415 (avif sin ispe)', async () => {
-      const r = await upload({ bytes: IMG.avif }, { filename: 'a' }, makeConfig(), { codecs: neverDecode() });
-      expect(r.status).toBe(415);
-      expect(await listKeys(env.BUCKET)).toEqual([]);
-    });
-
-    it('con optimize=0 no hay decode: no se exige cabecera legible', async () => {
-      const r = await upload({ bytes: IMG.avif }, { filename: 'a', optimize: '0' });
-      expect(r.status).toBe(200);
-    });
-  });
-
-  it('C9: el .avif hermano lleva el mismo nombre base que el .webp final tras una colisión', async () => {
-    await env.BUCKET.put('images/portada.webp', IMG.webp);
-    const r = await upload({ bytes: IMG.jpeg }, { filename: 'portada', avif: '1' }, makeConfig(), { codecs: fakeCodecs(), now: () => 7 });
-    const base = `portada-${(7).toString(36)}`;
-    expect(r.body).toMatchObject({ name: `${base}.webp`, avifKey: `images/${base}.avif` });
-    expect((await listKeys(env.BUCKET)).sort()).toEqual(['images/portada.webp', `images/${base}.avif`, `images/${base}.webp`].sort());
-    expect(await bytesOf('images/portada.webp')).toEqual(IMG.webp);
+  it('acepta AVIF sin cabecera de dimensiones (el servidor no decodifica)', async () => {
+    const r = await upload({ bytes: IMG.avif }, { filename: 'a' });
+    expect(r.status).toBe(200);
+    expect(r.body.name).toBe('a.avif');
   });
 
   it('C6: absoluteUrls=false devuelve url relativa codificada', async () => {
@@ -513,24 +411,6 @@ describe('handleUpload (req. 3)', () => {
     const images = ((await res.json()) as Json).images as Json[];
     expect(images[0]!.url).toBe('/images/rel.webp');
   });
-
-  it('si el encoder devuelve algo que no es webp, no lo guarda como webp', async () => {
-    const codecs = fakeCodecs({
-      async encodeWebp() {
-        return new TextEncoder().encode('<html>').buffer as ArrayBuffer;
-      },
-    });
-    const r = await upload({ bytes: IMG.png }, { filename: 'mal' }, makeConfig(), { codecs });
-    expect(r.body).toMatchObject({ name: 'mal.png', optimized: false });
-    expect(await listKeys(env.BUCKET)).toEqual(['images/mal.png']);
-  });
-
-  it('optimiza con jSquash real (PNG 1x1 -> WebP)', async () => {
-    const r = await upload({ bytes: IMG.png }, { filename: 'real' });
-    expect(r.status).toBe(200);
-    expect(r.body).toMatchObject({ name: 'real.webp', optimized: true, width: 1, height: 1 });
-    expect(detectImageFormat(await bytesOf('images/real.webp'))).toBe('webp');
-  }, 30_000); // arranque en frío del WASM con la suite en paralelo
 
   describe('removeBg', () => {
     const fakeImages = (out: Uint8Array, calls: string[] = []) => ({
@@ -550,11 +430,11 @@ describe('handleUpload (req. 3)', () => {
     });
     const cfg = makeConfig({ images: { removeBackground: true } });
 
-    it('con optimize=0 pide webp y guarda la salida de Cloudflare Images', async () => {
+    it.each([{ optimize: '0' }, {}] as Record<string, string>[])('pide webp y guarda la salida de Cloudflare Images (%j)', async (extra) => {
       const calls: string[] = [];
-      const r = await upload({ bytes: IMG.jpeg }, { optimize: '0', filename: 'logo', removeBg: '1' }, cfg, undefined, makeEnv({ IMAGES: fakeImages(IMG.webp, calls) }));
+      const r = await upload({ bytes: IMG.jpeg }, { ...extra, filename: 'logo', removeBg: '1' }, cfg, undefined, makeEnv({ IMAGES: fakeImages(IMG.webp, calls) }));
       expect(calls).toEqual(['foreground', 'image/webp']);
-      expect(r.body).toMatchObject({ name: 'logo.webp', backgroundRemoved: true, removeBgError: null });
+      expect(r.body).toMatchObject({ name: 'logo.webp', contentType: 'image/webp', optimized: false, backgroundRemoved: true, removeBgError: null });
       expect(await bytesOf('images/logo.webp')).toEqual(IMG.webp);
     });
 

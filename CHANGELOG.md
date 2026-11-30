@@ -2,6 +2,24 @@
 
 Formato: cada versión lista **Seguridad** primero, para saber qué sitios hay que actualizar.
 
+## v0.2.0 — 2026-11-30
+
+Se quita la optimización de imágenes del servidor (jSquash/WASM). Los paneles ya optimizan en el navegador (WebP, y AVIF para el Hero) y suben con `optimize=0`; en producción el Worker nunca llegó a optimizar por los límites de CPU, y el WASM era ~90 % del bundle.
+
+### Seguridad
+- Sin cambios en las garantías de los requisitos 3 y 4: detección por magic bytes (jpeg/png/webp/avif), extensión y `Content-Type` elegidos por el servidor, tamaño máximo (15 MiB por defecto), nunca se pisa una key, 415 para lo que no es imagen, `nosniff` + `CSP: default-src 'none'; sandbox` al servir.
+- Ya no existen el límite de píxeles ni el rechazo de archivos no decodificables: solo protegían el decode WASM y solo corrían sin `optimize=0` (los paneles siempre lo mandan). Un archivo con cabecera de imagen válida se guarda tal cual; al servirse con `nosniff` y CSP `sandbox` no puede ejecutarse como HTML.
+
+### Cambios
+- `POST /api/admin/upload` guarda siempre el archivo validado tal cual. `optimize` y `avif` se aceptan y se ignoran; la respuesta mantiene la forma de v0.1 con `optimized: false`, `optimizeError: null`, `avifKey: null`, `avifUrl: null` (sin `width`/`height`). Ya no puede responder 500 `optimizer_unavailable`, 413 `too_many_pixels` ni 415 por imagen no decodificable.
+- `removeBg` (Cloudflare Images, binding `IMAGES`) pide siempre salida WebP (antes PNG si se optimizaba después).
+- Se quitan las dependencias `@jsquash/*`: el paquete no tiene dependencias de runtime. Bundle de ~6 MB a menos de 100 KiB.
+
+### Compatibilidad
+- Sin cambios en el contrato del panel: no hace falta tocar los sitios ni los paneles, solo subir el tag a `v0.2.0`.
+- `images.maxPixels` e `images.avifForHero` quedan `@deprecated`: se aceptan, no se validan y no tienen efecto.
+- Un panel que suba sin `optimize=0` esperando conversión en el servidor ahora recibe el archivo original (p. ej. `.jpg`); los paneles actuales ya optimizan en el navegador.
+
 ## v0.1.0 — 2026-11-28
 
 Primera versión. Reemplaza el backend de los CMS sobre R2 (familias A, B y C) sin cambiar el contrato del panel (`/api/admin/*`) ni el de `/api/public/data`.

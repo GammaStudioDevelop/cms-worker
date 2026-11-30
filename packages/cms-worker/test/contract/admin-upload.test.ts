@@ -60,12 +60,18 @@ describe.each(ALL_VARIANTS)('POST /api/admin/upload [$name]', (variant) => {
     expect(body.name).toMatch(EXT.png);
   });
 
-  it('sin optimize optimiza y devuelve el nombre real (url coincide con name y se sirve)', async () => {
+  it('sin optimize=0 no convierte: un JPEG se guarda como .jpg con optimized:false y se sirve igual', async () => {
     const site = createSite(variant);
-    const body = await ok(await site.upload({ bytes: IMG.png, type: MIME.png, fileName: 'x.png', filename: 'optimizada' }));
-    expect(body.url).toBe(expectedImageUrl(variant, body.name as string));
-    expect((await site.get(urlPath(body.url as string))).status).toBe(200);
-  }, 30_000); // optimiza con jSquash real: arranque en frío del WASM
+    const body = await ok(await site.upload({ bytes: IMG.jpeg, type: MIME.jpeg, fileName: 'x.jpg', filename: 'sin-flag' }));
+    expect(body).toMatchObject({ optimized: false, optimizeError: null, avifKey: null, avifUrl: null, contentType: MIME.jpeg });
+    expect(body.name).toBe('sin-flag.jpg');
+    expect(body.url).toBe(expectedImageUrl(variant, 'sin-flag.jpg'));
+    expect(await listKeys(variant.keyPrefix)).toEqual([keyOf(variant, body)]);
+    const served = await site.get(urlPath(body.url as string));
+    expect(served.status).toBe(200);
+    expect(served.headers.get('content-type')).toBe(MIME.jpeg);
+    expect(new Uint8Array(await served.arrayBuffer())).toEqual(IMG.jpeg);
+  });
 
   it('nunca pisa una key existente: devuelve otro nombre y el original queda intacto', async () => {
     const site = createSite(variant);

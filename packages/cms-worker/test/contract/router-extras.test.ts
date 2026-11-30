@@ -103,19 +103,25 @@ describe('validateConfig: campos nuevos', () => {
       validateConfig({
         ...base,
         site: { ...base.site, redirectHosts: 'all' },
-        images: { assetsFallback: false, absoluteUrls: false, maxPixels: 1000 },
+        images: { assetsFallback: false, absoluteUrls: false },
         protectAdminPages: true,
       }),
     ).not.toThrow();
   });
   it.each([
     { site: { url: 'https://a.test', redirectHosts: 'x' } },
-    { images: { maxPixels: 1.5 } },
     { images: { assetsFallback: 'si' } },
     { protectAdminPages: 1 },
     { storage: { kind: 'r2-json', dataDefaults: [] } },
   ])('rechaza %j', (patch) => {
     expect(() => validateConfig({ ...base, ...(patch as object) } as never)).toThrow();
+  });
+});
+
+describe('validateConfig: opciones deprecadas en v0.2.0', () => {
+  it('images.maxPixels y images.avifForHero se aceptan (sin efecto) aunque tengan valores raros', () => {
+    expect(() => validateConfig({ ...siteA.config, images: { maxPixels: 1000, avifForHero: true } })).not.toThrow();
+    expect(() => validateConfig({ ...siteA.config, images: { maxPixels: 1.5, avifForHero: false } })).not.toThrow();
   });
 });
 

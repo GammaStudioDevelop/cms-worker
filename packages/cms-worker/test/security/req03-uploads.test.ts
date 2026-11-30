@@ -80,3 +80,49 @@ describe('req. 3: upload', () => {
     }
   });
 });
+
+// v0.2.0: sin optimización en el servidor, las garantías del req. 3 valen con o sin `optimize=0`.
+describe.each([
+  { label: 'optimize=0', fields: { optimize: '0' } },
+  { label: 'sin optimize', fields: {} as Record<string, string> },
+])('req. 3 [$label]', ({ fields }) => {
+  beforeEach(() => clearBucket(env.BUCKET));
+  const cfg = makeConfig();
+
+  it('no-imagen (html y bytes basura con .png) -> 415 y no guarda nada', async () => {
+    for (const file of [
+      { bytes: '<html><script>1</script></html>', type: 'text/html', name: 'x.html' },
+      { bytes: 'not an image at all', type: 'image/png', name: 'a.png' },
+    ]) {
+      const res = await callWorker(upload(file, fields), makeDevEnv(), cfg);
+      expect(res.status).toBe(415);
+    }
+    expect(await listKeys(env.BUCKET)).toEqual([]);
+  });
+
+  it('magic bytes mandan: JPEG con nombre .html y text/html se guarda como .jpg image/jpeg, sin convertir', async () => {
+    const jpeg = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0, 0x10, 0x4a, 0x46, 0x49, 0x46, 0, 1, 0xff, 0xd9]);
+    const res = await callWorker(upload({ bytes: jpeg, type: 'text/html', name: 'evil.html' }, fields, 'evil.html'), makeDevEnv(), cfg);
+    expect(res.status).toBe(200);
+    const body = await bodyJson(res);
+    expect(body).toMatchObject({ name: 'evil.jpg', contentType: 'image/jpeg', optimized: false });
+    expect(await listKeys(env.BUCKET)).toEqual(['images/evil.jpg']);
+    expect((await env.BUCKET.head('images/evil.jpg'))?.httpMetadata?.contentType).toBe('image/jpeg');
+    expect(new Uint8Array(await (await env.BUCKET.get('images/evil.jpg'))!.arrayBuffer())).toEqual(jpeg);
+  });
+
+  it('tamano mayor al maximo -> 413', async () => {
+    const res = await callWorker(upload({ bytes: pngBytes(5000), type: 'image/png', name: 'big.png' }, fields), makeDevEnv(), makeConfig({ images: { maxUploadBytes: 1024 } }));
+    expect(res.status).toBe(413);
+    expect(await listKeys(env.BUCKET)).toEqual([]);
+  });
+
+  it('no pisa una key existente', async () => {
+    await env.BUCKET.put('images/same.png', pngBytes(32, 1));
+    const res = await callWorker(upload({ bytes: pngBytes(32, 2), type: 'image/png', name: 'same.png' }, fields, 'same.png'), makeDevEnv(), cfg);
+    expect(res.status).toBe(200);
+    expect(String((await bodyJson(res)).name)).not.toBe('same.png');
+    const bytes = new Uint8Array(await (await env.BUCKET.get('images/same.png'))!.arrayBuffer());
+    expect(bytes.at(-1)).toBe(1);
+  });
+});

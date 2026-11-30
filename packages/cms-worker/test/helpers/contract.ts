@@ -46,7 +46,7 @@ export const VARIANTS: Record<Variant['name'], Variant> = {
       site: { url: 'https://a.example.test' },
       storage: { kind: 'r2-json', collections: ['products'] },
       access: { serviceTokens: 'reject' },
-      images: { prefix: '/images/', avifForHero: true },
+      images: { prefix: '/images/' },
       deploy: { allowedHosts: ['hooks.example.test'] },
     },
     data: parse(dataA),

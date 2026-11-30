@@ -2,22 +2,22 @@
 
 Librería para armar el backend de un CMS liviano sobre **Cloudflare Workers**: un sitio estático (Astro o cualquier build) se sirve como *static assets* y el mismo Worker expone una API de administración protegida con **Cloudflare Access (Zero Trust)**, guarda los datos y las imágenes en **R2** y dispara el redeploy con un **deploy hook** de Workers Builds.
 
-Qué resuelve: login con Access (validación del JWT), CSRF, lectura/escritura de `data.json` y `products.json` con control de concurrencia, subida y optimización de imágenes (WebP/AVIF), servido de imágenes, deploy hook, redirección canónica e IndexNow opcional.
+Qué resuelve: login con Access (validación del JWT), CSRF, lectura/escritura de `data.json` y `products.json` con control de concurrencia, subida validada de imágenes (optimizadas en el panel, en el navegador), servido de imágenes, deploy hook, redirección canónica e IndexNow opcional.
 
-## Estado (v0.1.0)
+## Estado (v0.2.0)
 
 | Pieza | Estado |
 | --- | --- |
 | Auth con Cloudflare Access, CSRF, headers de seguridad | Listo |
 | Almacenamiento `r2-json` (datos en R2) | Listo |
-| Imágenes (subida, optimización, servido, listado, limpieza) | Listo |
+| Imágenes (subida validada, servido, listado, limpieza) | Listo |
 | Deploy hook (secret o guardado desde el panel) | Listo |
 | Redirección canónica, redirecciones legacy, sitemap | Listo |
 | IndexNow (cron + archivo de clave) | Listo |
 | Rutas propias del sitio (`routes`) | Listo |
 | **D1** (`storage: { kind: 'd1' }`, `modules.catalogApi`, `modules.lifecycle`) | **No soportado todavía (planificado).** El código existe como esqueleto sin funcionalidad. No lo uses en producción |
 
-`config.ts` ya acepta `storage.kind: 'd1'`, `modules.catalogApi` y `modules.lifecycle` para dejar fijada la forma de la configuración, pero en v0.1.0 no hacen nada útil. Usá `r2-json`.
+`config.ts` ya acepta `storage.kind: 'd1'`, `modules.catalogApi` y `modules.lifecycle` para dejar fijada la forma de la configuración, pero en v0.2.0 no hacen nada útil. Usá `r2-json`.
 
 ## Requisitos
 
@@ -34,7 +34,7 @@ Fijá siempre un tag. En el `package.json` del sitio:
 ```json
 {
   "dependencies": {
-    "@gammastudio/cms-worker": "github:GammaStudioDevelop/cms-worker#v0.1.0&path:/packages/cms-worker"
+    "@gammastudio/cms-worker": "github:GammaStudioDevelop/cms-worker#v0.2.0&path:/packages/cms-worker"
   }
 }
 ```
@@ -42,13 +42,13 @@ Fijá siempre un tag. En el `package.json` del sitio:
 O por línea de comandos:
 
 ```bash
-pnpm add "@gammastudio/cms-worker@github:GammaStudioDevelop/cms-worker#v0.1.0&path:/packages/cms-worker"
+pnpm add "@gammastudio/cms-worker@github:GammaStudioDevelop/cms-worker#v0.2.0&path:/packages/cms-worker"
 ```
 
 Notas:
 
 - El paquete exporta **TypeScript fuente** (`src/index.ts`). No hay build previo: lo bundlea wrangler (esbuild) al desplegar.
-- Las dependencias `@jsquash/*` (decodificar, redimensionar y codificar imágenes) traen módulos **WASM**. Suman peso al bundle del Worker; tenelo en cuenta contra el límite de tamaño de tu plan.
+- **Imágenes:** el Worker no recodifica. El panel optimiza en el navegador (WebP, y además AVIF para el Hero) y sube el resultado; el servidor solo valida (magic bytes, tamaño), elige extensión y `Content-Type`, y guarda sin pisar. La librería no tiene dependencias de runtime, así que el bundle queda chico.
 - Para desarrollar la librería en paralelo al sitio, cloná este repo al lado y usá un enlace local:
 
   ```json
@@ -310,9 +310,9 @@ Las imágenes de productos eliminados se borran de R2 solo si ya no están refer
 ### `/api/admin/images` y `/api/admin/upload`
 
 - `GET` -> `{ "success": true, "images": [{ "key", "name", "url", "size", "uploaded" }] }` (más nuevas primero).
-- `POST` multipart con `file` y, opcional, `filename`, `optimize` (`0` para no recodificar), `avif` (`1`: genera también `.avif`), `removeBg` (`1`, requiere `images.removeBackground` y el binding `IMAGES`).
-- Respuesta: `{ "success": true, "key", "name", "url", "size", "contentType", "optimized", "avifUrl", "width", "height", ... }`. `name` y `url` son los **finales** (el servidor elige extensión y nunca pisa una key existente: agrega un sufijo).
-- Límites: 15 MiB por defecto (`413`), 40 megapíxeles (`413`), formato no soportado o archivo dañado (`415`).
+- `POST` multipart con `file` y, opcional, `filename` y `removeBg` (`1`, requiere `images.removeBackground` y el binding `IMAGES`; el resultado se guarda como WebP con transparencia). Los campos `optimize` y `avif` se aceptan por compatibilidad pero no tienen efecto: el archivo se guarda tal cual. Para el Hero, el panel sube el `.webp` y el `.avif` por separado con el mismo nombre base.
+- Respuesta: `{ "success": true, "key", "name", "url", "size", "contentType", "optimized": false, "optimizeError": null, "avifKey": null, "avifUrl": null, "originalSize", "backgroundRemoved", "removeBgError" }`. `name` y `url` son los **finales** (el servidor elige extensión y nunca pisa una key existente: agrega un sufijo).
+- Límites: 15 MiB por defecto (`413`, configurable con `images.maxUploadBytes`), formato no soportado (`415`).
 
 ### `/api/public/data`
 
@@ -343,10 +343,9 @@ Incluye también los productos `hidden`; solo se quitan los campos de `storage.i
 | `images.rootFallback` | `boolean` | `false` | También sirve/lista imágenes de la raíz del bucket |
 | `images.assetsFallback` | `boolean` | `true` | Si falta en R2, cae a `env.ASSETS` |
 | `images.absoluteUrls` | `boolean` | `true` | `url` absolutas en listado y subida |
-| `images.maxPixels` | `number` | `40000000` | Límite de píxeles antes de decodificar |
 | `images.maxUploadBytes` | `number` | `15728640` (15 MiB) | Tamaño máximo de subida |
-| `images.avifForHero` | `boolean` | permitido | Con `false` ignora `avif=1` |
-| `images.removeBackground` | `boolean` | `false` | Habilita `removeBg` (binding `IMAGES`) |
+| `images.removeBackground` | `boolean` | `false` | Habilita `removeBg` (binding `IMAGES`, salida WebP) |
+| `images.maxPixels`, `images.avifForHero` | — | — | **Deprecadas en v0.2.0:** se aceptan y se ignoran (el servidor ya no decodifica ni genera AVIF) |
 | `deploy.allowPanelHook` | `boolean` | `false` | Permite guardar el hook desde el panel |
 | `deploy.allowedHosts` | `string[]` | `['api.cloudflare.com']` | Hosts válidos para el hook del panel |
 | `deploy.userAgent` | `string` | `'GammaStudio-CMS'` | User-Agent del hook |
@@ -383,7 +382,7 @@ La librería también exporta `authenticate`, `checkCsrf`, `jsonOk`, `jsonError`
 ## Seguridad
 
 - **CSRF:** en `POST/PUT/PATCH/DELETE` de `/api/admin/*` el `Origin` tiene que ser igual al origen del request (sin `Origin`, 403) y el `Content-Type` tiene que ser `application/json` (o `multipart/form-data` en `upload`).
-- **Subidas:** el formato se detecta por *magic bytes* (JPEG, PNG, WebP, AVIF); extensión y `Content-Type` los elige el servidor. Límite de tamaño y de píxeles, y nunca se pisa una key existente.
+- **Subidas:** el formato se detecta por *magic bytes* (JPEG, PNG, WebP, AVIF); extensión y `Content-Type` los elige el servidor. Límite de tamaño y nunca se pisa una key existente. El servidor no decodifica ni recodifica.
 - **Imágenes servidas** con `X-Content-Type-Options: nosniff` y `CSP: default-src 'none'; sandbox`. Nunca salen `data/`, `private/` ni `indexnow/`.
 - **Sin `Access-Control-Allow-Origin: *`**: el admin no manda CORS; `/api/public/*` solo con `publicCors.allowOrigins` explícito.
 - **Access:** JWT RS256 validado contra el JWKS del equipo (cooldown de 60 s ante `kid` desconocido); Service Tokens siempre rechazados; bypass de dev solo en localhost.

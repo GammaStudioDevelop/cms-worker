@@ -85,9 +85,17 @@ export interface CmsConfig {
     assetsFallback?: boolean;
     /** `url` absoluta (https://host/images/x.webp) en listado y upload (default true). */
     absoluteUrls?: boolean;
-    /** Limite de pixeles (ancho x alto) antes de decodificar; default 40_000_000 (L3). */
+    /**
+     * @deprecated Desde v0.2.0 sin efecto: el servidor ya no decodifica imágenes (se optimizan en el
+     * panel). Se acepta para no romper configs existentes y la validación lo ignora.
+     */
     maxPixels?: number;
+    /**
+     * @deprecated Desde v0.2.0 sin efecto: el AVIF del Hero lo genera el panel en el navegador.
+     * Se acepta para no romper configs existentes y la validación lo ignora.
+     */
     avifForHero?: boolean;
+    /** Quitar el fondo con Cloudflare Images (binding `IMAGES`) cuando el panel manda `removeBg=1`. Salida WebP. */
     removeBackground?: boolean;
     /** Tamaño máximo de subida en bytes. */
     maxUploadBytes?: number;
@@ -193,9 +201,7 @@ export function validateConfig(config: CmsConfig): ResolvedConfig {
     for (const k of ['assetsFallback', 'absoluteUrls'] as const) {
       if (img[k] !== undefined && typeof img[k] !== 'boolean') bad(`images.${k} debe ser boolean`);
     }
-    if (img.maxPixels !== undefined && !(Number.isInteger(img.maxPixels) && img.maxPixels > 0)) {
-      bad('images.maxPixels debe ser un entero positivo');
-    }
+    // images.maxPixels y images.avifForHero: deprecados (v0.2.0), sin efecto; no se validan.
     if (img.maxUploadBytes !== undefined && !(Number.isFinite(img.maxUploadBytes) && img.maxUploadBytes > 0)) {
       bad('images.maxUploadBytes debe ser un numero positivo');
     }

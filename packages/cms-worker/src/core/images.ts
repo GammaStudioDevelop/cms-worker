@@ -1,24 +1,20 @@
 /**
  * Imágenes en R2: subida (req. 3), servido (req. 1 y 4), listado para el panel y limpieza.
  * Bases: workers existentes (magic bytes, no pisar keys, tamaño máximo, /media/),
- * sitios existentes (optimización con jSquash, AVIF para el Hero, removeBg con Cloudflare Images).
+ * sitios existentes (removeBg con Cloudflare Images).
  *
  * Decisiones:
  * - El formato sale de los magic bytes; la extensión y el Content-Type los elige el servidor.
  *   Al servir, el Content-Type sale de la extensión de la key (nunca de la metadata guardada).
  * - Nunca se pisa una key: si existe, se agrega un sufijo `-<base36>` (y se devuelve el nombre final).
  *   El put es condicional (`onlyIf: etagDoesNotMatch '*'`) para cubrir carreras entre dos subidas.
- * - Con optimize activo (L2/L3): se leen ancho/alto de la cabecera y se rechaza por encima de
- *   `images.maxPixels` (413) o con cabecera ilegible (415) ANTES del decode WASM. Si jSquash no
- *   puede decodificar, 415 y no se guarda nada (políglotas). Solo si decodificó bien y falla el
- *   encode se guarda el original con su extensión/Content-Type reales (`optimized:false`).
- *   Si el WASM no carga, 500 JSON. Con optimize=0 no hay decode: basta la validación por magic bytes.
+ * - Desde v0.2.0 el servidor no recodifica: los paneles optimizan en el navegador (WebP, y AVIF
+ *   para el Hero) y suben el resultado. Se guarda el archivo validado tal cual (`optimized: false`);
+ *   los campos `optimize` y `avif` del multipart se aceptan por compatibilidad y se ignoran.
  * - `url` (listado y upload) absoluta con el origin del request, como los Workers de A/B, salvo
  *   `images.absoluteUrls: false` (relativa, como la variante C). La key va codificada.
  */
 import type { CmsConfig, CmsEnv } from '../config';
-import { MAX_HERO_IMAGE_SIZE, MAX_IMAGE_SIZE, OptimizeError, optimizeImage, type ImageCodecs } from './optimize';
-import { readImageDimensions } from './images/dimensions';
 
 export type ImageFormat = 'jpeg' | 'png' | 'webp' | 'avif';
 
@@ -42,7 +38,6 @@ const SERVE_TYPES: Record<string, string> = {
 };
 
 export const DEFAULT_MAX_UPLOAD_BYTES = 15 * 1024 * 1024;
-export const DEFAULT_MAX_PIXELS = 40_000_000;
 export const IMAGE_CACHE_CONTROL = 'public, max-age=31536000, immutable';
 export const IMAGE_CSP = "default-src 'none'; sandbox";
 /** Margen del multipart (boundary, campos) para el chequeo temprano por Content-Length. */
@@ -146,8 +141,6 @@ interface ImagesBindingLike {
 }
 
 export interface UploadDeps {
-  /** Codecs de optimización (default: jSquash). */
-  codecs?: ImageCodecs;
   /** Reloj para los sufijos (tests). */
   now?: () => number;
 }
@@ -205,24 +198,24 @@ async function storeWithoutOverwrite(
   throw new Error('no se encontró un nombre libre');
 }
 
-async function removeBackground(
-  env: CmsEnv,
-  bytes: ArrayBuffer,
-  output: 'image/png' | 'image/webp',
-): Promise<ArrayBuffer> {
+/**
+ * Quita el fondo con Cloudflare Images. La salida es siempre WebP: conserva la transparencia y,
+ * como el servidor ya no recodifica, queda lista para servir (PNG con alfa pesaría varias veces más).
+ */
+async function removeBackground(env: CmsEnv, bytes: ArrayBuffer): Promise<ArrayBuffer> {
   const images = env.IMAGES as ImagesBindingLike | undefined;
   if (!images || typeof images.input !== 'function') throw new Error('Binding IMAGES no configurado');
   const result = await images
     .input(new Blob([bytes]).stream())
     .transform({ segment: 'foreground' })
-    .output({ format: output });
+    .output({ format: 'image/webp' });
   return new Response(result.image()).arrayBuffer();
 }
 
 /**
- * Req. 3: POST upload multipart (`file`, `filename`, `avif`, `optimize`, `removeBg`). Extensión y
- * Content-Type elegidos por el servidor, tamaño máximo (413), 415 si no es imagen, nunca pisa una
- * key existente, devuelve `url` y `name` finales. Acepta .avif con optimize=0.
+ * Req. 3: POST upload multipart (`file`, `filename`, `removeBg`; `optimize` y `avif` se aceptan y se
+ * ignoran). Extensión y Content-Type elegidos por el servidor, tamaño máximo (413), 415 si no es
+ * imagen, nunca pisa una key existente, devuelve `url` y `name` finales. Guarda el archivo tal cual.
  */
 export async function handleUpload(
   request: Request,
@@ -264,8 +257,6 @@ export async function handleUpload(
     const v = form.get(name);
     return typeof v === 'string' ? v : '';
   };
-  const wantsOptimize = field('optimize') !== '0';
-  const wantsAvif = field('avif') === '1' && config.images?.avifForHero !== false;
   const wantsRemoveBg = field('removeBg') === '1' && config.images?.removeBackground === true;
 
   const rawName = field('filename') || field('name') || (file instanceof File ? file.name : '');
@@ -276,7 +267,7 @@ export async function handleUpload(
   let removeBgError: string | null = null;
   if (wantsRemoveBg) {
     try {
-      const out = await removeBackground(env, bytes, wantsOptimize ? 'image/png' : 'image/webp');
+      const out = await removeBackground(env, bytes);
       const outFormat = detectImageFormat(new Uint8Array(out));
       if (!outFormat) throw new Error('Cloudflare Images devolvió un formato inesperado');
       bytes = out;
@@ -288,49 +279,8 @@ export async function handleUpload(
     }
   }
 
-  const objects: PendingObject[] = [];
-  let optimized = false;
-  let optimizeError: string | null = null;
-  let width: number | undefined;
-  let height: number | undefined;
-  if (wantsOptimize) {
-    // L3: límite de píxeles antes del decode WASM.
-    const dims = readImageDimensions(new Uint8Array(bytes), format);
-    if (!dims) return fail(415, 'No se pudo leer la imagen', 'unsupported_media_type');
-    const maxPixels = config.images?.maxPixels ?? DEFAULT_MAX_PIXELS;
-    if (dims.width * dims.height > maxPixels) {
-      return fail(413, 'La imagen tiene demasiados píxeles', 'too_many_pixels');
-    }
-    try {
-      const r = await optimizeImage(
-        { bytes, format, avif: wantsAvif, maxSize: wantsAvif ? MAX_HERO_IMAGE_SIZE : MAX_IMAGE_SIZE },
-        deps.codecs,
-      );
-      // Defensa: la salida de jSquash también tiene que ser lo que dice ser.
-      if (detectImageFormat(new Uint8Array(r.webp)) !== 'webp') throw new OptimizeError('encode');
-      objects.push({ bytes: r.webp, format: 'webp' });
-      if (r.avif) {
-        if (detectImageFormat(new Uint8Array(r.avif)) !== 'avif') throw new OptimizeError('encode');
-        objects.push({ bytes: r.avif, format: 'avif' });
-      }
-      optimized = true;
-      width = r.width;
-      height = r.height;
-    } catch (err) {
-      const stage = err instanceof OptimizeError ? err.stage : 'encode';
-      if (stage === 'decode') {
-        return fail(415, 'La imagen está dañada o no se puede leer', 'unsupported_media_type');
-      }
-      if (stage === 'load') {
-        console.error('[images] no cargó el optimizador:', err);
-        return fail(500, 'El optimizador de imágenes no está disponible', 'optimizer_unavailable');
-      }
-      console.error('[images] falló el encode, se guarda el original decodificable:', err);
-      objects.length = 0;
-      optimizeError = 'No se pudo optimizar la imagen; se guardó el original';
-    }
-  }
-  if (!objects.length) objects.push({ bytes, format });
+  // Sin recodificación en el servidor (v0.2.0): un solo objeto, el archivo validado.
+  const objects: PendingObject[] = [{ bytes, format }];
 
   let finalBase: string;
   try {
@@ -342,8 +292,6 @@ export async function handleUpload(
 
   const main = objects[0]!;
   const name = `${finalBase}.${IMAGE_TYPES[main.format].ext}`;
-  const avifObj = objects.find((o, i) => i > 0 && o.format === 'avif');
-  const avifName = avifObj ? `${finalBase}.avif` : null;
 
   const origin = urlBase(request, config);
   return json(200, {
@@ -353,11 +301,11 @@ export async function handleUpload(
     url: `${origin}${prefix.path}${encodeURIComponent(name)}`,
     size: main.bytes.byteLength,
     contentType: IMAGE_TYPES[main.format].contentType,
-    optimized,
-    optimizeError,
-    avifKey: avifName ? `${prefix.key}${avifName}` : null,
-    avifUrl: avifName ? `${origin}${prefix.path}${encodeURIComponent(avifName)}` : null,
-    ...(width !== undefined ? { width, height } : {}),
+    // Forma del JSON de v0.1 (rama "se guardó el original") para no romper los paneles.
+    optimized: false,
+    optimizeError: null,
+    avifKey: null,
+    avifUrl: null,
     originalSize: file.size,
     backgroundRemoved,
     removeBgError,
