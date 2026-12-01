@@ -4,7 +4,7 @@ Librería para armar el backend de un CMS liviano sobre **Cloudflare Workers**: 
 
 Qué resuelve: login con Access (validación del JWT), CSRF, lectura/escritura de `data.json` y `products.json` con control de concurrencia, subida validada de imágenes (optimizadas en el panel, en el navegador), servido de imágenes, deploy hook, redirección canónica e IndexNow opcional.
 
-## Estado (v0.2.1)
+## Estado (v0.3.0)
 
 | Pieza | Estado |
 | --- | --- |
@@ -34,7 +34,7 @@ Fijá siempre un tag. En el `package.json` del sitio:
 ```json
 {
   "dependencies": {
-    "@gammastudio/cms-worker": "github:GammaStudioDevelop/cms-worker#v0.2.1"
+    "@gammastudio/cms-worker": "github:GammaStudioDevelop/cms-worker#v0.3.0"
   }
 }
 ```
@@ -42,7 +42,7 @@ Fijá siempre un tag. En el `package.json` del sitio:
 O por línea de comandos:
 
 ```bash
-pnpm add "@gammastudio/cms-worker@github:GammaStudioDevelop/cms-worker#v0.2.1"
+pnpm add "@gammastudio/cms-worker@github:GammaStudioDevelop/cms-worker#v0.3.0"
 ```
 
 Notas:
@@ -243,6 +243,16 @@ Con eso, `POST /api/admin/save` dispara el hook (con timeout de 10 s) después d
 
    El bypass solo funciona con el valor exacto `true` **y** un request a `localhost`, `127.0.0.1` o `[::1]`. En producción no lo definas.
 
+   Si el `wrangler.jsonc` tiene `routes` con el dominio de producción, `wrangler dev` presenta las requests con ese host y el bypass no aplica. Levantalo con `--local-upstream`, **siempre junto con `--ip 127.0.0.1`**:
+
+   ```bash
+   wrangler dev --ip 127.0.0.1 --port 8787 --local-upstream 127.0.0.1:8787
+   ```
+
+   Con `--local-upstream` el host de toda request se reescribe a `127.0.0.1`, así que cualquiera que llegue al puerto entra con el bypass. `--ip 127.0.0.1` hace que solo escuche en loopback (sin él, según la versión de wrangler, puede escuchar en todas las interfaces y otra máquina de la red local tendría acceso al CMS).
+
+   Al rechazar una request sin leer el body, la librería lo drena solo en `localhost` (hasta 1 MiB y 2 s) para que el proxy de `wrangler dev` no corte la request siguiente ("Network connection lost"); en producción lo cancela sin esperar.
+
 2. Sembrá el R2 local con `--local`:
 
    ```bash
@@ -313,6 +323,10 @@ Las imágenes de productos eliminados se borran de R2 solo si ya no están refer
 - `POST` multipart con `file` y, opcional, `filename` y `removeBg` (`1`, requiere `images.removeBackground` y el binding `IMAGES`; el resultado se guarda como WebP con transparencia). Los campos `optimize` y `avif` se aceptan por compatibilidad pero no tienen efecto: el archivo se guarda tal cual. Para el Hero, el panel sube el `.webp` y el `.avif` por separado con el mismo nombre base.
 - Respuesta: `{ "success": true, "key", "name", "url", "size", "contentType", "optimized": false, "optimizeError": null, "avifKey": null, "avifUrl": null, "originalSize", "backgroundRemoved", "removeBgError" }`. `name` y `url` son los **finales** (el servidor elige extensión y nunca pisa una key existente: agrega un sufijo).
 - Límites: 15 MiB por defecto (`413`, configurable con `images.maxUploadBytes`), formato no soportado (`415`).
+- Opt-in (v0.3.0):
+  - `images.overwrite: true`: la respuesta agrega `replaced: boolean`. Reemplaza `<prefijo><nombre>.<ext>` solo si el `filename` pedido es canónico (`[a-zA-Z0-9_-]`, máx. 80, sin cambios al sanearlo) y no trae extensión o trae la del formato real (`jpg`/`jpeg` para JPEG; se respeta la pedida, así `foo.jpeg` legado se reemplaza en `foo.jpeg`). Con otra extensión (p. ej. pide `foo.png` y manda WebP) o un nombre que el saneo altera, se comporta como sin overwrite (sufijo). Con `images.variants`, si ya existe otro original con el mismo nombre base y otra extensión de origen (en el prefijo o, con `rootFallback`, en la raíz), tampoco reemplaza: va con sufijo, para que dos originales no compartan variantes. Con overwrite, las imágenes que sirve la librería pasan a `Cache-Control: public, max-age=300, must-revalidate` con `ETag` y `304` ante `If-None-Match`. Nombres con `/`, `\`, `..` o caracteres de control → `400 invalid_filename`. El put de R2 reemplaza de forma atómica después de validar todo: si la validación falla, el objeto anterior queda intacto.
+  - `images.uploadFormats: ['webp', 'avif']`: otro formato (detectado por magic bytes) → `415 format_not_allowed`. Lo que no es imagen sigue siendo `415 unsupported_media_type`.
+  - `images.variants: { suffixes: ['-w600', '-w1200'] }`: el `GET` oculta las variantes (`foo-w600.webp`) y agrega `missingVariants: boolean` a cada original con extensión de origen (default `webp`, `jpg`, `jpeg`, `png`); las variantes se buscan siempre bajo el prefijo. Si el archivo subido es un original (extensión de origen), un base que ya tenga un original de otro formato cuenta como ocupado (sufijo). Con `deleteWithOriginal: true` (default `false`) la limpieza tras guardar borra también las variantes del original borrado, salvo que otro original con el mismo base siga referenciado o en R2; un original real con nombre de variante (p. ej. `banner-w600.webp`) se trataría como variante de `banner.jpg`, así que activalo solo si el panel controla los nombres.
 
 ### `/api/public/data`
 
@@ -345,6 +359,9 @@ Incluye también los productos `hidden`; solo se quitan los campos de `storage.i
 | `images.absoluteUrls` | `boolean` | `true` | `url` absolutas en listado y subida |
 | `images.maxUploadBytes` | `number` | `15728640` (15 MiB) | Tamaño máximo de subida |
 | `images.removeBackground` | `boolean` | `false` | Habilita `removeBg` (binding `IMAGES`, salida WebP) |
+| `images.overwrite` | `boolean` | `false` | v0.3.0. La subida puede reemplazar una key con el mismo nombre (ver contrato). Las imágenes que sirve la librería pasan de `immutable` 1 año a `public, max-age=300, must-revalidate` + `ETag`/`304`. Si el sitio sirve las imágenes por otro camino (p. ej. su propio router con Cache API), invalidar esa caché es responsabilidad del sitio |
+| `images.uploadFormats` | `('jpeg' \| 'png' \| 'webp' \| 'avif')[]` | los 4 | v0.3.0. Allowlist de formatos en la subida (`415 format_not_allowed`) |
+| `images.variants` | `{ suffixes: string[]; extension?: 'webp' \| 'avif' \| 'jpg' \| 'png'; sourceExtensions?: string[]; deleteWithOriginal?: boolean }` | sin definir | v0.3.0. Oculta variantes en el listado y marca `missingVariants`. `extension` default `'webp'`; `sourceExtensions` default `['webp','jpg','jpeg','png']`; `deleteWithOriginal` default `false` |
 | `images.maxPixels`, `images.avifForHero` | — | — | **Deprecadas en v0.2.0:** se aceptan y se ignoran (el servidor ya no decodifica ni genera AVIF) |
 | `deploy.allowPanelHook` | `boolean` | `false` | Permite guardar el hook desde el panel |
 | `deploy.allowedHosts` | `string[]` | `['api.cloudflare.com']` | Hosts válidos para el hook del panel |
@@ -357,14 +374,19 @@ Incluye también los productos `hidden`; solo se quitan los campos de `storage.i
 | `modules.lifecycle` | `boolean` | `false` | Requiere D1 (no soportado todavía) |
 | `serveDataFiles` | `boolean` | `false` | Sirve `/data/data.json` y `/data/products.json` desde R2 |
 | `routes` | `(request, env, ctx, helpers) => Promise<Response \| null>` | sin definir | Rutas propias del sitio (ver abajo) |
-| `protectAdminPages` | `boolean` | `false` | Las páginas `/admin*` pasan por Access (403 si falla) |
+| `adminRoutes` | `{ data?, save?, deploy?, images?, upload?: boolean }` | todas `true` | v0.3.0. Una ruta admin interna en `false` la atiende el sitio vía `routes` (ver abajo) |
+| `siteAdminCsrf` | `'origin' \| 'strict'` | `'origin'` | v0.3.0. CSRF de las rutas propias bajo `/api/admin/*`. `'strict'`: además del Origin, métodos no seguros **con body** exigen `application/json` o `multipart/form-data` (415) |
+| `protectAdminPages` | `boolean` | `false` | Las páginas `/admin*` pasan por Access (403 si falla). Se compara el path decodificado y en minúsculas (`/ADMIN`, `/%61dmin` también) |
 | `publicCors.allowOrigins` | `string[]` | sin definir | Orígenes permitidos en `/api/public/*` (nunca `*`) |
+| `bindings` | `{ bucket?: string; db?: string; kv?: string }` | `BUCKET`, `DB`, `CACHE` | v0.3.0. Nombres de los bindings del sitio (p. ej. `{ bucket: 'CMS_BUCKET', kv: 'CACHE_KV' }`). Las rutas propias reciben un env donde `env.BUCKET` apunta al binding configurado (y el original sigue disponible) |
 
-Variables y bindings del entorno: `BUCKET` (R2), `ASSETS`, `ACCESS_TEAM_DOMAIN`, `ACCESS_AUD`, `ACCESS_DEV_BYPASS`, `DEPLOY_HOOK_URL`, `INDEXNOW_KEY`, `IMAGES` (opcional).
+Variables y bindings del entorno: `BUCKET` (R2; otro nombre con `bindings.bucket`), `ASSETS`, `ACCESS_TEAM_DOMAIN`, `ACCESS_AUD`, `ACCESS_DEV_BYPASS`, `DEPLOY_HOOK_URL`, `INDEXNOW_KEY`, `IMAGES` (opcional).
 
 ### Rutas propias (`routes`)
 
-Corre después de redirects y de las rutas de la librería, y antes del fallback a ASSETS. Bajo `/api/admin/*` la librería ya aplicó Access y el chequeo de `Origin` (el `Content-Type` lo validás vos); la respuesta lleva `no-store` y sin CORS. Devolvé `null` si no atendés la ruta.
+Corre después de redirects y de las rutas de la librería, y antes del fallback a ASSETS. Bajo `/api/admin/*` la librería ya aplicó Access y el chequeo de `Origin` (el `Content-Type` lo validás vos con `h.checkCsrf(request, { expect: 'json' })`, o activá `siteAdminCsrf: 'strict'`); la respuesta lleva `no-store` y sin CORS. Devolvé `null` si no atendés la ruta (bajo `/api/*` → 404 JSON). Si tu handler responde un error (`>= 400`) sin leer el body, la librería lo descarta (ver "Desarrollo local"); las respuestas exitosas no se tocan.
+
+Bajo `/api/admin/*`, `h.identity` trae la identidad que la librería ya validó: `{ email }` (JWT de Access de una persona) o `{ devBypass: true }` (bypass local). No hace falta revalidar. En cualquier otra ruta `h.identity` es `undefined`. Los Service Tokens nunca llegan acá (se rechazan siempre).
 
 ```js
 createCmsWorker({
@@ -377,12 +399,67 @@ createCmsWorker({
 });
 ```
 
-La librería también exporta `authenticate`, `checkCsrf`, `jsonOk`, `jsonError`, `withAdminHeaders` y `validateConfig`.
+La librería también exporta `authenticate`, `checkCsrf`, `jsonOk`, `jsonError`, `withAdminHeaders` y `validateConfig` (tipos: `CmsIdentity`, `CmsAdminRouteName`, `AuthResult`, …). `checkCsrf` acepta `expect: 'json' | 'multipart' | 'json-or-multipart' | 'none'` (`'json-or-multipart'` solo exige tipo si hay body).
+
+#### Atender rutas admin internas desde el sitio (`adminRoutes`, v0.3.0)
+
+Un sitio con su propia lógica de datos (p. ej. D1) puede apagar rutas internas y atenderlas con `routes`, sin perder la auth/CSRF/headers de la librería:
+
+```ts
+createCmsHandler({
+  // ...
+  adminRoutes: { data: false, save: false, deploy: false }, // images/upload siguen en la librería
+  siteAdminCsrf: 'strict',
+  async routes(request, env, ctx, h) {
+    const { pathname } = new URL(request.url);
+    if (pathname === '/api/admin/data' && request.method === 'GET') return h.jsonOk(await miData(env, h.identity));
+    return null;
+  },
+});
+```
+
+Una ruta desactivada se comporta como cualquier ruta propia bajo `/api/admin/*`: 401/403 sin sesión válida (aunque `routes` exista), 403 sin `Origin` correcto en POST/PUT/PATCH/DELETE, `OPTIONS` → 405, `no-store` y sin CORS, y 404 JSON si `routes` devuelve `null`. El método lo valida el sitio (la librería ya no responde 405 por ella). Sin `adminRoutes` no cambia nada.
+
+### Montar en un Worker existente (`createCmsHandler`, v0.3.0)
+
+Para sitios que ya tienen su Worker (p. ej. Hono) y delegan rutas en la librería:
+
+```ts
+import { createCmsHandler } from '@gammastudio/cms-worker';
+
+const cms = createCmsHandler({
+  site: { url: 'https://example.com' },
+  storage: { kind: 'r2-json' },
+  access: { serviceTokens: 'reject' },
+  protectAdminPages: true,
+  images: { overwrite: true, uploadFormats: ['webp', 'avif'], variants: { suffixes: ['-w600', '-w1200'] } },
+  bindings: { bucket: 'CMS_BUCKET', kv: 'CACHE_KV' },
+});
+
+// Todo el admin (API y páginas) pasa por la librería; si devuelve null, sigue el sitio.
+const viaCms = async (c, next) => (await cms.handle(c.req.raw, c.env, c.executionCtx)) ?? next();
+app.all('/api/admin/*', viaCms);
+app.all('/admin', viaCms);
+app.all('/admin/*', viaCms);
+
+export default {
+  fetch: app.fetch,
+  // handle() no cubre el cron: si usás modules.indexnow / lifecycle, llamalo desde tu scheduled.
+  scheduled: (controller, env, ctx) => cms.scheduled(controller, env, ctx),
+};
+```
+
+- `handle()` devuelve `null` si la ruta no es del CMS (o si es una página `/admin*` con sesión válida: el sitio la sirve), nunca cae a `env.ASSETS` (404 JSON para imágenes ausentes) y responde 500 JSON (`no-store` en admin) ante errores no controlados. Bajo `/api/*` nunca devuelve `null`.
+- Valida la config al crearse, igual que `createCmsWorker`.
+- Las respuestas de la librería que no leen el body (401/403/404/405/413/415) lo descartan antes de responder (evita "Network connection lost" en `wrangler dev`).
+- Las `routes` del sitio reciben en modo handler un env **sin `ASSETS`** (y con los alias de `bindings`).
+- `protectAdminPages` solo protege lo que el host le pase: montá también `/admin` y `/admin/*` (como arriba). Cloudflare Access en el edge sobre `/admin*` y `/api/admin/*` sigue siendo obligatorio; la validación del Worker es una segunda capa.
+- `storage.kind: 'd1'` todavía no implementa `data`/`save`/`deploy` (responden 500); con d1 solo sirven imágenes, upload y rutas propias (el storage se crea recién al usarlo).
 
 ## Seguridad
 
 - **CSRF:** en `POST/PUT/PATCH/DELETE` de `/api/admin/*` el `Origin` tiene que ser igual al origen del request (sin `Origin`, 403) y el `Content-Type` tiene que ser `application/json` (o `multipart/form-data` en `upload`).
-- **Subidas:** el formato se detecta por *magic bytes* (JPEG, PNG, WebP, AVIF); extensión y `Content-Type` los elige el servidor. Límite de tamaño y nunca se pisa una key existente. El servidor no decodifica ni recodifica.
+- **Subidas:** el formato se detecta por *magic bytes* (JPEG, PNG, WebP, AVIF); extensión y `Content-Type` los elige el servidor. Límite de tamaño y nunca se pisa una key existente (salvo `images.overwrite`, opt-in). El servidor no decodifica ni recodifica.
 - **Imágenes servidas** con `X-Content-Type-Options: nosniff` y `CSP: default-src 'none'; sandbox`. Nunca salen `data/`, `private/` ni `indexnow/`.
 - **Sin `Access-Control-Allow-Origin: *`**: el admin no manda CORS; `/api/public/*` solo con `publicCors.allowOrigins` explícito.
 - **Access:** JWT RS256 validado contra el JWKS del equipo (cooldown de 60 s ante `kid` desconocido); Service Tokens siempre rechazados; bypass de dev solo en localhost.

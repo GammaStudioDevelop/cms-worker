@@ -3,6 +3,23 @@ import type { checkCsrf } from './core/csrf';
 import type { jsonError, jsonOk, withAdminHeaders } from './core/headers';
 import type { CmsStorage } from './storage/types';
 
+/** Formatos de imagen que reconoce la subida (por magic bytes). */
+export type CmsImageFormat = 'jpeg' | 'png' | 'webp' | 'avif';
+
+/**
+ * Identidad ya validada por la librería (Cloudflare Access o bypass local). Solo personas: los
+ * Service Tokens se rechazan siempre antes de llegar acá.
+ */
+export interface CmsIdentity {
+  /** Email del JWT de Access (ausente con el bypass local). */
+  email?: string;
+  /** true si entró por ACCESS_DEV_BYPASS en localhost. */
+  devBypass?: boolean;
+}
+
+/** Rutas admin internas que se pueden desactivar para que las atienda el sitio vía `routes`. */
+export type CmsAdminRouteName = 'data' | 'save' | 'deploy' | 'images' | 'upload';
+
 /** Utilidades de la libreria que recibe el handler `routes` del sitio. */
 export interface CmsRouteHelpers {
   config: CmsConfig;
@@ -12,6 +29,11 @@ export interface CmsRouteHelpers {
   jsonOk: typeof jsonOk;
   jsonError: typeof jsonError;
   withAdminHeaders: typeof withAdminHeaders;
+  /**
+   * Bajo /api/admin/*: la identidad que la librería ya validó (no hace falta revalidar).
+   * En cualquier otra ruta: undefined.
+   */
+  identity?: CmsIdentity;
 }
 
 /** Handler de rutas propias del sitio. Devuelve null si no atiende la ruta. */
@@ -99,6 +121,52 @@ export interface CmsConfig {
     removeBackground?: boolean;
     /** Tamaño máximo de subida en bytes. */
     maxUploadBytes?: number;
+    /**
+     * Permite que una subida reemplace el objeto existente con el mismo nombre (default false: nunca se
+     * pisa, se agrega un sufijo). Solo reemplaza si el nombre pedido ya es canónico (`[a-zA-Z0-9_-]`
+     * más una extensión opcional) y su extensión coincide con el formato real; si no, se comporta como
+     * sin overwrite. Nombres con `/`, `\`, `..` o caracteres de control => 400 `invalid_filename`.
+     * La key queda siempre bajo el prefijo de imágenes. Ojo: las imágenes se sirven con caché
+     * `immutable`; quien reemplaza debe tolerar copias viejas en caché (o versionar las URLs).
+     */
+    overwrite?: boolean;
+    /**
+     * Formatos aceptados en la subida (detectados por magic bytes). Default: los 4. Fuera de la lista
+     * => 415 `format_not_allowed`. Si `removeBackground` está activo, su salida (WebP) también se valida.
+     */
+    uploadFormats?: CmsImageFormat[];
+    /**
+     * Variantes generadas por el panel junto a cada imagen (p. ej. `foo-w600.webp`). En
+     * GET /api/admin/images se ocultan y cada original con extensión de origen recibe
+     * `missingVariants: boolean`. Sin la opción, el listado no cambia.
+     */
+    variants?: {
+      /** Sufijos antes de la extensión, p. ej. ['-w600', '-w1200']. Solo `[a-zA-Z0-9_-]`. */
+      suffixes: string[];
+      /** Extensión de las variantes (default 'webp'). */
+      extension?: 'webp' | 'avif' | 'jpg' | 'png';
+      /** Extensiones de los originales que deben tener variantes (default ['webp','jpg','jpeg','png']). */
+      sourceExtensions?: string[];
+      /**
+       * La limpieza tras guardar borra también las variantes de un original borrado (default false).
+       * Nunca si otro original con el mismo nombre base sigue referenciado o en R2. Ojo: un original
+       * real cuyo nombre termina en un sufijo de variante (p. ej. `banner-w600.webp`) se trata como
+       * variante de `banner.jpg`; activalo solo si el panel controla los nombres.
+       */
+      deleteWithOriginal?: boolean;
+    };
+  };
+  /**
+   * Nombres de los bindings del Worker cuando el sitio no usa los de la librería
+   * (default `BUCKET`, `DB`, `CACHE`). Útil al montar la librería en un Worker existente.
+   */
+  bindings?: {
+    /** R2 del CMS (default 'BUCKET'). */
+    bucket?: string;
+    /** D1 (default 'DB'). */
+    db?: string;
+    /** KV (default 'CACHE'). */
+    kv?: string;
   };
   deploy?: {
     /** Permite guardar el hook desde el panel (private/settings.json). Default false. */
@@ -132,6 +200,21 @@ export interface CmsConfig {
    * no-store y sin CORS. Si devuelve null, la ruta responde 404 JSON (en /api/*) o sigue a ASSETS.
    */
   routes?: CmsRoutesHandler;
+  /**
+   * Rutas admin internas activas (default: todas true). Una ruta en false deja de atenderla la
+   * librería y pasa a `routes` como cualquier ruta propia bajo /api/admin/*: ya autenticada (401/403
+   * igual que siempre), Origin verificado en métodos no seguros, no-store y sin CORS; si `routes`
+   * devuelve null => 404 JSON. Útil al montar la librería en un sitio con su propia lógica de datos.
+   */
+  adminRoutes?: Partial<Record<CmsAdminRouteName, boolean>>;
+  /**
+   * CSRF de las rutas propias bajo /api/admin/* (incluidas las desactivadas con `adminRoutes`).
+   * 'origin' (default, comportamiento de v0.2.x): solo Origin === origen del sitio en métodos no
+   * seguros; el Content-Type lo valida el handler (p. ej. `h.checkCsrf(request, { expect: 'json' })`).
+   * 'strict': además, un método no seguro con body exige `application/json` o `multipart/form-data`
+   * (si no => 415 `unsupported_media_type`); sin body (DELETE, POST vacío) no se exige.
+   */
+  siteAdminCsrf?: 'origin' | 'strict';
   /** Las rutas no-API bajo /admin pasan por auth (403 si falla). Default false. */
   protectAdminPages?: boolean;
   /** CORS en /api/public/* solo si el sitio lo necesita. Nunca en admin. */
@@ -140,7 +223,12 @@ export interface CmsConfig {
 
 export interface ResolvedConfig extends CmsConfig {}
 
+export const ADMIN_ROUTE_NAMES: readonly CmsAdminRouteName[] = ['data', 'save', 'deploy', 'images', 'upload'];
 const COLLECTION_NAME = /^[a-z][a-z0-9_-]{0,31}$/i;
+const BINDING_NAME = /^[A-Za-z_][A-Za-z0-9_]{0,63}$/;
+const IMAGE_FORMATS: readonly CmsImageFormat[] = ['jpeg', 'png', 'webp', 'avif'];
+const VARIANT_SUFFIX = /^[a-zA-Z0-9_-]{1,32}$/;
+const SOURCE_EXT = /^[a-z0-9]{2,5}$/;
 const HOST = /^[a-z0-9.-]+(:\d+)?$/i;
 
 /** Valida la config al arrancar (falla rapido con mensaje claro). Req. configuracion de arranque. */
@@ -191,6 +279,18 @@ export function validateConfig(config: CmsConfig): ResolvedConfig {
 
   if (config.routes !== undefined && typeof config.routes !== 'function') bad('routes debe ser una funcion');
   if (config.protectAdminPages !== undefined && typeof config.protectAdminPages !== 'boolean') bad('protectAdminPages debe ser boolean');
+  const ar = config.adminRoutes;
+  if (ar !== undefined) {
+    if (!isObj(ar)) bad('adminRoutes debe ser un objeto { data?, save?, deploy?, images?, upload? }');
+    else
+      for (const [k, v] of Object.entries(ar)) {
+        if (!(ADMIN_ROUTE_NAMES as readonly string[]).includes(k)) bad(`adminRoutes.${k} no es una ruta conocida (${ADMIN_ROUTE_NAMES.join(', ')})`);
+        else if (v !== undefined && typeof v !== 'boolean') bad(`adminRoutes.${k} debe ser boolean`);
+      }
+  }
+  if (config.siteAdminCsrf !== undefined && config.siteAdminCsrf !== 'origin' && config.siteAdminCsrf !== 'strict') {
+    bad("siteAdminCsrf debe ser 'origin' o 'strict'");
+  }
   if (isObj(config.site) && config.site.redirectHosts !== undefined && !['www-and-workers-dev', 'all'].includes(config.site.redirectHosts)) {
     bad("site.redirectHosts debe ser 'www-and-workers-dev' o 'all'");
   }
@@ -204,6 +304,46 @@ export function validateConfig(config: CmsConfig): ResolvedConfig {
     // images.maxPixels y images.avifForHero: deprecados (v0.2.0), sin efecto; no se validan.
     if (img.maxUploadBytes !== undefined && !(Number.isFinite(img.maxUploadBytes) && img.maxUploadBytes > 0)) {
       bad('images.maxUploadBytes debe ser un numero positivo');
+    }
+    if (img.overwrite !== undefined && typeof img.overwrite !== 'boolean') bad('images.overwrite debe ser boolean');
+    if (img.uploadFormats !== undefined) {
+      const f = img.uploadFormats;
+      if (!Array.isArray(f) || f.length === 0 || !f.every((x) => IMAGE_FORMATS.includes(x))) {
+        bad(`images.uploadFormats debe ser un array no vacío de: ${IMAGE_FORMATS.join(', ')}`);
+      }
+    }
+    const v = img.variants;
+    if (v !== undefined) {
+      if (!isObj(v) || !Array.isArray(v.suffixes) || v.suffixes.length === 0 || !v.suffixes.every((x) => typeof x === 'string' && VARIANT_SUFFIX.test(x))) {
+        bad('images.variants.suffixes debe ser un array no vacío de sufijos simples (letras, numeros, - y _)');
+      } else {
+        if (new Set(v.suffixes).size !== v.suffixes.length) bad('images.variants.suffixes tiene sufijos repetidos');
+        if (v.extension !== undefined && !['webp', 'avif', 'jpg', 'png'].includes(v.extension)) {
+          bad("images.variants.extension debe ser 'webp', 'avif', 'jpg' o 'png'");
+        }
+        if (v.deleteWithOriginal !== undefined && typeof v.deleteWithOriginal !== 'boolean') bad('images.variants.deleteWithOriginal debe ser boolean');
+        if (v.sourceExtensions !== undefined && (!Array.isArray(v.sourceExtensions) || v.sourceExtensions.length === 0 || !v.sourceExtensions.every((x) => typeof x === 'string' && SOURCE_EXT.test(x)))) {
+          bad('images.variants.sourceExtensions debe ser un array no vacío de extensiones en minúscula (sin punto)');
+        }
+      }
+    }
+  }
+
+  const bnd = config.bindings;
+  if (bnd !== undefined) {
+    if (!isObj(bnd)) bad('bindings debe ser un objeto');
+    else {
+      for (const k of Object.keys(bnd)) if (!['bucket', 'db', 'kv'].includes(k)) bad(`bindings.${k} no es una opcion conocida (bucket, db, kv)`);
+      for (const k of ['bucket', 'db', 'kv'] as const) {
+        const name = bnd[k];
+        if (name === undefined) continue;
+        if (typeof name !== 'string' || !BINDING_NAME.test(name)) bad(`bindings.${k} debe ser un nombre de binding valido`);
+        else if (name === 'ASSETS') bad(`bindings.${k} no puede ser 'ASSETS'`);
+      }
+      // Unicidad sobre los nombres efectivos (incluye defaults: { db: 'BUCKET' } también choca).
+      const names = bindingNames(config);
+      const used = [names.bucket, names.db, names.kv];
+      if (new Set(used).size !== used.length) bad('bindings: dos opciones apuntan al mismo binding (contando los defaults BUCKET, DB, CACHE)');
     }
   }
 
@@ -251,9 +391,11 @@ export function validateConfig(config: CmsConfig): ResolvedConfig {
   return config;
 }
 
-/** Valida el entorno por request: sin ACCESS_AUD/ACCESS_TEAM_DOMAIN => error 500 de configuracion. */
-export function validateEnv(env: CmsEnv, config: CmsConfig): { ok: true } | { ok: false; error: string } {
-  if (!env.BUCKET && config.storage.kind === 'r2-json') return { ok: false, error: 'Falta el binding BUCKET.' };
-  if (!env.DB && config.storage.kind === 'd1') return { ok: false, error: 'Falta el binding DB.' };
-  return { ok: true };
+/** Nombres efectivos de los bindings (opción `bindings` o los defaults de la librería). */
+export function bindingNames(config: CmsConfig): { bucket: string; db: string; kv: string } {
+  return {
+    bucket: config.bindings?.bucket ?? 'BUCKET',
+    db: config.bindings?.db ?? 'DB',
+    kv: config.bindings?.kv ?? 'CACHE',
+  };
 }

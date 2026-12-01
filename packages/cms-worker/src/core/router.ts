@@ -1,4 +1,4 @@
-import type { CmsConfig, CmsEnv } from '../config';
+import type { CmsAdminRouteName, CmsConfig, CmsEnv, CmsIdentity } from '../config';
 import { handleCatalogApi } from '../modules/catalog-api';
 import { serveIndexNowKey } from '../modules/indexnow';
 import { applyInternalFields } from '../public/visibility';
@@ -19,6 +19,7 @@ type Csrf = 'json' | 'multipart' | 'none';
 type Handler = (request: Request, env: CmsEnv, ctx: ExecutionContext, router: RouterContext) => Promise<Response>;
 
 interface AdminRoute {
+  name: CmsAdminRouteName;
   methods: readonly string[];
   csrf: Csrf;
   handler: Handler;
@@ -27,15 +28,16 @@ interface AdminRoute {
 const GET_ONLY = ['GET', 'HEAD'] as const;
 
 const ADMIN_ROUTES: Record<string, AdminRoute> = {
-  '/api/admin/data': { methods: GET_ONLY, csrf: 'none', handler: (_r, _e, _c, rc) => adminData(rc) },
-  '/api/admin/save': { methods: ['POST'], csrf: 'json', handler: adminSave },
+  '/api/admin/data': { name: 'data', methods: GET_ONLY, csrf: 'none', handler: (_r, _e, _c, rc) => adminData(rc) },
+  '/api/admin/save': { name: 'save', methods: ['POST'], csrf: 'json', handler: adminSave },
   '/api/admin/deploy': {
+    name: 'deploy',
     methods: ['GET', 'HEAD', 'POST'],
     csrf: 'json',
     handler: (r, e, _c, rc) => handleDeploy(r, e, rc.config, rc.storage),
   },
-  '/api/admin/images': { methods: GET_ONLY, csrf: 'none', handler: (r, e, _c, rc) => listImages(r, e, rc.config) },
-  '/api/admin/upload': { methods: ['POST'], csrf: 'multipart', handler: (r, e, _c, rc) => handleUpload(r, e, rc.config) },
+  '/api/admin/images': { name: 'images', methods: GET_ONLY, csrf: 'none', handler: (r, e, _c, rc) => listImages(r, e, rc.config) },
+  '/api/admin/upload': { name: 'upload', methods: ['POST'], csrf: 'multipart', handler: (r, e, _c, rc) => handleUpload(r, e, rc.config) },
 };
 
 function methodNotAllowed(allowed: readonly string[]): Response {
@@ -77,8 +79,9 @@ export async function route(
       return withAdminHeaders(await routeAdmin(request, env, ctx, router, path, method));
     }
 
-    // Paginas de admin (no API): auth antes de llegar a ASSETS.
-    if (config.protectAdminPages && (path === '/admin' || path.startsWith('/admin/') || path.startsWith('/admin.'))) {
+    // Paginas de admin (no API): auth antes de llegar a ASSETS. Se compara el path decodificado y en
+    // minúsculas para que /ADMIN o /%61dmin no esquiven la auth (si el host las sirve igual).
+    if (config.protectAdminPages && isAdminPage(path)) {
       const auth = await authenticate(request, env, config);
       if (!auth.ok) {
         return new Response('<!doctype html><meta charset="utf-8"><title>Acceso denegado</title><h1>403 Acceso denegado</h1>', {
@@ -130,6 +133,18 @@ export async function route(
   }
 }
 
+/** `/admin`, `/admin/...` o `/admin.*` sin distinguir mayúsculas ni percent-encoding. */
+function isAdminPage(path: string): boolean {
+  let p = path;
+  try {
+    p = decodeURIComponent(path);
+  } catch {
+    // encoding roto: se compara el path crudo
+  }
+  p = p.toLowerCase();
+  return p === '/admin' || p.startsWith('/admin/') || p.startsWith('/admin.');
+}
+
 const PRIVATE_PREFIXES = ['data', 'private', 'indexnow'];
 
 /** C2: fallthrough a ASSETS para imagenes ausentes; nunca para keys bajo data/, private/, indexnow/. */
@@ -162,6 +177,73 @@ function withDataDefaults(config: CmsConfig, data: SiteData | null): SiteData | 
   return out;
 }
 
+/**
+ * Respuesta de error que no consumió el body (401/403/404/405, 413/415 tempranos, o un >= 400 de una
+ * ruta propia que no lo leyó): se descarta el body pendiente sin demorar la respuesta.
+ * - Por defecto (producción): `cancel()` sin esperar, como v0.2.1. Un cliente sin auth no puede
+ *   retener el rechazo mandando un body que nunca termina.
+ * - Solo si el host es localhost/127.0.0.1/[::1] (wrangler dev, donde el proxy reutiliza la conexión
+ *   keep-alive con el body sin leer y la request siguiente falla con "Network connection lost") se
+ *   drena leyendo, con tope de DRAIN_MAX_BYTES y de DRAIN_MAX_MS; pasado el tope, `cancel()`.
+ * Nunca toca un body ya leído o bloqueado (p. ej. una respuesta que reenvía `request.body`).
+ * No cambia la respuesta.
+ */
+export async function rejectEarly(request: Request, res: Response): Promise<Response> {
+  const body = request.body;
+  if (!body || request.bodyUsed || body.locked) return res;
+  const declared = Number(request.headers.get('content-length') ?? 0);
+  if (isLocalHost(request) && !(declared > DRAIN_MAX_BYTES)) await drainBody(body);
+  else body.cancel().catch(() => {});
+  return res;
+}
+
+/** Solo para respuestas que no generó la librería: se descarta el body únicamente si es un error. */
+function rejectIfError(request: Request, res: Response): Promise<Response> | Response {
+  return res.status >= 400 ? rejectEarly(request, res) : res;
+}
+
+const DRAIN_MAX_BYTES = 1024 * 1024;
+const DRAIN_MAX_MS = 2000;
+
+function isLocalHost(request: Request): boolean {
+  try {
+    const h = new URL(request.url).hostname;
+    return h === 'localhost' || h === '127.0.0.1' || h === '[::1]' || h === '::1';
+  } catch {
+    return false;
+  }
+}
+
+async function drainBody(body: ReadableStream<Uint8Array>): Promise<void> {
+  let reader: ReadableStreamDefaultReader<Uint8Array> | undefined;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    reader = body.getReader();
+    const deadline = new Promise<'timeout'>((resolve) => {
+      timer = setTimeout(() => resolve('timeout'), DRAIN_MAX_MS);
+    });
+    let read = 0;
+    for (;;) {
+      const r = await Promise.race([reader.read(), deadline]);
+      if (r === 'timeout') break;
+      if (r.done) return;
+      read += r.value?.byteLength ?? 0;
+      if (read > DRAIN_MAX_BYTES) break;
+    }
+    // Tope de bytes o de tiempo: se corta sin esperar.
+    reader.cancel().catch(() => {});
+  } catch {
+    // body roto, bloqueado o ya cerrado: nada que drenar
+  } finally {
+    if (timer !== undefined) clearTimeout(timer);
+    try {
+      reader?.releaseLock();
+    } catch {
+      // lectura pendiente o ya liberado
+    }
+  }
+}
+
 async function routeAdmin(
   request: Request,
   env: CmsEnv,
@@ -173,26 +255,33 @@ async function routeAdmin(
   if (method === 'OPTIONS') return adminOptionsResponse();
 
   const auth = await authenticate(request, env, router.config);
-  if (!auth.ok) return jsonError(auth.status, auth.error, auth.code);
+  if (!auth.ok) return rejectEarly(request, jsonError(auth.status, auth.error, auth.code));
 
-  const entry = Object.prototype.hasOwnProperty.call(ADMIN_ROUTES, path) ? ADMIN_ROUTES[path] : undefined;
+  const found = Object.prototype.hasOwnProperty.call(ADMIN_ROUTES, path) ? ADMIN_ROUTES[path] : undefined;
+  // adminRoutes.<name> === false: la ruta interna se apaga y la atiende el sitio como ruta propia.
+  const entry = found && router.config.adminRoutes?.[found.name] !== false ? found : undefined;
   if (!entry) {
-    // Ruta propia del sitio: ya autenticada; Origin verificado en metodos no seguros.
+    // Ruta propia del sitio: ya autenticada; Origin verificado en metodos no seguros (y Content-Type
+    // con siteAdminCsrf 'strict').
     if (router.config.routes) {
-      const csrf = checkCsrf(request, { expect: 'none' });
-      if (csrf) return csrf;
-      const custom = await runSiteRoutes(request, env, ctx, router);
-      if (custom) return custom;
+      const expect = router.config.siteAdminCsrf === 'strict' ? 'json-or-multipart' : 'none';
+      const csrf = checkCsrf(request, { expect });
+      if (csrf) return rejectEarly(request, csrf);
+      const identity: CmsIdentity = {};
+      if (auth.email !== undefined) identity.email = auth.email;
+      if (auth.devBypass) identity.devBypass = true;
+      const custom = await runSiteRoutes(request, env, ctx, router, identity);
+      if (custom) return rejectIfError(request, custom);
     }
-    return jsonError(404, 'Ruta no encontrada', 'not_found');
+    return rejectEarly(request, jsonError(404, 'Ruta no encontrada', 'not_found'));
   }
-  if (!entry.methods.includes(method)) return methodNotAllowed(entry.methods);
+  if (!entry.methods.includes(method)) return rejectEarly(request, methodNotAllowed(entry.methods));
 
   // /api/admin/deploy: GET no exige CSRF (checkCsrf ya ignora metodos seguros).
   const csrf = checkCsrf(request, { expect: entry.csrf });
-  if (csrf) return csrf;
+  if (csrf) return rejectEarly(request, csrf);
 
-  return entry.handler(request, env, ctx, router);
+  return rejectIfError(request, await entry.handler(request, env, ctx, router));
 }
 
 async function runSiteRoutes(
@@ -200,9 +289,12 @@ async function runSiteRoutes(
   env: CmsEnv,
   ctx: ExecutionContext,
   { config, storage }: RouterContext,
+  identity?: CmsIdentity,
 ): Promise<Response | null> {
   if (!config.routes) return null;
-  return config.routes(request, env, ctx, { config, storage, authenticate, checkCsrf, jsonOk, jsonError, withAdminHeaders });
+  const helpers = { config, storage, authenticate, checkCsrf, jsonOk, jsonError, withAdminHeaders };
+  // `identity` solo bajo /api/admin/* (ya validada); en el resto la clave no existe.
+  return config.routes(request, env, ctx, identity ? { ...helpers, identity } : helpers);
 }
 
 async function routePublic(

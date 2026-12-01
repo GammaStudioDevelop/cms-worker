@@ -2,6 +2,41 @@
 
 Formato: cada versión lista **Seguridad** primero, para saber qué sitios hay que actualizar.
 
+## [0.3.0] - 2026-12-01
+
+Todo es opt-in: sin las opciones nuevas, el comportamiento es el de v0.2.1.
+
+- Tipos: `base64UrlToBytes` devuelve `Uint8Array<ArrayBuffer>` (compila con TypeScript 6 en sitios que usan TS 6). Sin cambio en tiempo de ejecución.
+
+### Seguridad
+- `images.overwrite` (default `false`) es la única forma de reemplazar una imagen. Solo dentro del prefijo de imágenes, solo con un nombre canónico cuya extensión coincide con el formato real (magic bytes); nombres con `/`, `\`, `..` o caracteres de control → `400 invalid_filename` (no se sanean hacia otra key). Nunca se borra antes de escribir: el put reemplaza atómicamente después de toda la validación.
+- Con `images.overwrite`, las imágenes servidas por la librería pasan a `Cache-Control: public, max-age=300, must-revalidate` con `ETag`/`304` (sin overwrite sigue `immutable` 1 año).
+- Con `images.variants`, un original de otro formato con el mismo nombre base ocupa el nombre (sufijo; con overwrite no reemplaza), para que dos originales no compartan variantes.
+- `protectAdminPages` compara el path decodificado y en minúsculas (`/ADMIN`, `/%61dmin` ya no esquivan la auth). Afecta a `createCmsWorker` solo en esos paths raros.
+- Sin cambios en Access: los Service Tokens se siguen rechazando siempre.
+- Dev local: con `--local-upstream` hay que usar también `--ip 127.0.0.1` (el host se reescribe a 127.0.0.1 y el bypass aplicaría a cualquiera que llegue al puerto). Documentado en el README.
+- `adminRoutes` (default todas `true`): una ruta admin interna desactivada (`data`, `save`, `deploy`, `images`, `upload`) pasa a `routes` con la misma auth (401/403), chequeo de Origin, `OPTIONS` 405 y headers admin (`no-store`, sin CORS); 404 JSON si `routes` devuelve null. Nunca queda sin auth.
+- `siteAdminCsrf: 'strict'` (opt-in): en rutas propias bajo `/api/admin/*`, métodos no seguros con body exigen `application/json` o `multipart/form-data` (`415 unsupported_media_type`), igualando el CSRF de las rutas internas. Default `'origin'` (solo Origin, como v0.2.x; un sitio puede validar su Content-Type con `h.checkCsrf`).
+
+### Cambios
+- `createCmsHandler(config)`: handler montable dentro del router de un Worker existente (`handle()` → `Response | null`, sin fallback a ASSETS). Tipo `CmsHandler` exportado.
+- Storage perezoso (`lazyStorage`, exportado): se crea en el primer uso, así images/upload funcionan con `storage.kind: 'd1'` (aún sin implementar).
+- Las respuestas de la librería en `/api/admin/*` que no leyeron el body (401/403/404/405 y 413/415 tempranos del upload) lo descartan (`rejectEarly`). No cambia ninguna respuesta.
+- `images.uploadFormats`: allowlist de formatos (`415 format_not_allowed`).
+- `images.variants`: `GET /api/admin/images` oculta variantes (`-w600`, `-w1200`, …) y marca `missingVariants`. `deleteWithOriginal` (opt-in) borra las variantes del original borrado, nunca si otro original con el mismo base sigue referenciado o en R2.
+- Overwrite respeta `foo.jpeg` legado (reemplaza `foo.jpeg`, no crea `foo.jpg`).
+- `createCmsHandler().scheduled()` para sitios que usan crons.
+- `bindings`: la unicidad se valida contra los nombres efectivos (incluye los defaults).
+- Se quita `validateEnv` (código muerto, no exportado).
+- `bindings: { bucket?, db?, kv? }`: nombres de bindings del sitio, validados en `validateConfig`. Aplica a `createCmsWorker` (fetch y cron) y `createCmsHandler`. La vista del env es un Proxy sobre un objeto vacío (funciona con envs congelados).
+- Tipos exportados: `CmsImageFormat`, `CmsRouteHelpers`, `CmsRoutesHandler`, `CmsIdentity`, `CmsAdminRouteName`, `AuthResult`.
+- `routes` recibe `h.identity` (`{ email?, devBypass? }`) bajo `/api/admin/*`: la identidad ya validada, sin revalidar. Fuera de admin la clave no existe.
+- `checkCsrf` acepta `expect: 'json-or-multipart'` (tipo exigido solo si hay body).
+- Rechazos con body sin leer (`rejectEarly`): en producción `cancel()` sin esperar, como v0.2.1 (un body que nunca termina no retiene el 401). Solo con host `localhost`/`127.0.0.1`/`[::1]` (wrangler dev, "Network connection lost") se drena leyendo, con tope de 1 MiB y 2 s; pasado el tope, `cancel()`. Se aplica a errores generados por la librería y a respuestas `>= 400` de rutas propias bajo `/api/admin/*`; nunca a respuestas exitosas ni a un body ya leído o bloqueado (p. ej. `new Response(request.body)`). No cambia ninguna respuesta.
+
+### Compatibilidad
+- Los 6 sitios en v0.2.1 no necesitan cambios: sin `adminRoutes`/`siteAdminCsrf` las rutas admin son las de siempre y las propias solo verifican Origin; sin `overwrite` la respuesta del upload no incluye `replaced`; sin `variants` el listado no incluye `missingVariants`; sin `bindings` se pasa el `env` original (sin Proxy).
+
 ## v0.2.1 — 2026-11-30
 
 ### Seguridad

@@ -108,7 +108,8 @@ function accessToken(request: Request): string | null {
   }
 }
 
-function base64UrlToBytes(value: string): Uint8Array {
+// Uint8Array<ArrayBuffer> (no ArrayBufferLike): con TS 6 crypto.subtle.verify exige BufferSource de ArrayBuffer.
+function base64UrlToBytes(value: string): Uint8Array<ArrayBuffer> {
   if (!/^[A-Za-z0-9_-]*$/.test(value)) throw new AuthFailure(401, 'invalid_token', 'JWT mal formado');
   const base64 = value.replace(/-/g, '+').replace(/_/g, '/').padEnd(Math.ceil(value.length / 4) * 4, '=');
   return Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));

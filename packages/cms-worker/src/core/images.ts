@@ -8,15 +8,19 @@
  *   Al servir, el Content-Type sale de la extensión de la key (nunca de la metadata guardada).
  * - Nunca se pisa una key: si existe, se agrega un sufijo `-<base36>` (y se devuelve el nombre final).
  *   El put es condicional (`onlyIf: etagDoesNotMatch '*'`) para cubrir carreras entre dos subidas.
+ *   Excepción opt-in (v0.3.0): `images.overwrite` reemplaza la key si el nombre pedido es canónico y
+ *   su extensión coincide con el formato real (ver `overwriteDecision`).
+ * - `images.uploadFormats` (v0.3.0): allowlist de formatos detectados; fuera de ella => 415.
+ * - `images.variants` (v0.3.0): el listado oculta las variantes y marca `missingVariants`.
  * - Desde v0.2.0 el servidor no recodifica: los paneles optimizan en el navegador (WebP, y AVIF
  *   para el Hero) y suben el resultado. Se guarda el archivo validado tal cual (`optimized: false`);
  *   los campos `optimize` y `avif` del multipart se aceptan por compatibilidad y se ignoran.
  * - `url` (listado y upload) absoluta con el origin del request, como los Workers de A/B, salvo
  *   `images.absoluteUrls: false` (relativa, como la variante C). La key va codificada.
  */
-import type { CmsConfig, CmsEnv } from '../config';
+import type { CmsConfig, CmsEnv, CmsImageFormat } from '../config';
 
-export type ImageFormat = 'jpeg' | 'png' | 'webp' | 'avif';
+export type ImageFormat = CmsImageFormat;
 
 /** Extensión y Content-Type que elige el servidor para cada formato detectado. */
 export const IMAGE_TYPES: Record<ImageFormat, { ext: string; contentType: string }> = {
@@ -39,6 +43,13 @@ const SERVE_TYPES: Record<string, string> = {
 
 export const DEFAULT_MAX_UPLOAD_BYTES = 15 * 1024 * 1024;
 export const IMAGE_CACHE_CONTROL = 'public, max-age=31536000, immutable';
+/** Con `images.overwrite` una key puede cambiar de contenido: caché corta + revalidación por ETag. */
+export const IMAGE_CACHE_CONTROL_MUTABLE = 'public, max-age=300, must-revalidate';
+
+/** Cache-Control con el que se sirven (y se guardan) las imágenes según la config. */
+export function imageCacheControl(config: CmsConfig): string {
+  return config.images?.overwrite === true ? IMAGE_CACHE_CONTROL_MUTABLE : IMAGE_CACHE_CONTROL;
+}
 export const IMAGE_CSP = "default-src 'none'; sandbox";
 /** Margen del multipart (boundary, campos) para el chequeo temprano por Content-Length. */
 const MULTIPART_OVERHEAD = 64 * 1024;
@@ -129,6 +140,59 @@ export function sanitizeBaseName(raw: string): string {
     .replace(/[-_]+$/, '');
 }
 
+/* ------------------------------------------------------------------ overwrite (opt-in) */
+
+/** Extensiones que el nombre pedido puede traer para cada formato real. */
+const NAME_EXTS: Record<ImageFormat, readonly string[]> = {
+  jpeg: ['jpg', 'jpeg'],
+  png: ['png'],
+  webp: ['webp'],
+  avif: ['avif'],
+};
+
+/**
+ * Regla de `images.overwrite` para un nombre pedido y el formato real (magic bytes):
+ * - `'invalid'`: el nombre trae `/`, `\`, caracteres de control o `..` => 400 (no se sanea a otra key).
+ * - `'replace'`: el nombre es canónico (`[a-zA-Z0-9_-]{1,80}`, sin cambios al sanearlo) y no trae
+ *   extensión o trae la del formato real (jpg/jpeg para JPEG) => se escribe `<base>.<ext>`
+ *   reemplazando lo que haya (`<ext>` = la pedida si es jpg/jpeg y el formato es JPEG; si no, la
+ *   del formato real; ver `replaceExtension`). Con `images.variants`, además no debe existir otro
+ *   original con el mismo nombre base y otra extensión (si existe => sufijo, ver `handleUpload`).
+ * - `'keep'`: cualquier otro caso (extensión de otro formato, nombre que el saneo altera, sin nombre)
+ *   => comportamiento sin overwrite (sufijo si existe). Así nunca se pisa un archivo que el cliente no
+ *   nombró exactamente, ni uno de otro formato (la key siempre lleva la extensión real).
+ */
+export function overwriteDecision(rawName: string, format: ImageFormat): 'invalid' | 'replace' | 'keep' {
+  const name = String(rawName ?? '');
+  // eslint-disable-next-line no-control-regex
+  if (/[\u0000-\u001f\u007f\\/]/.test(name) || name.includes('..')) return 'invalid';
+  if (!name) return 'keep';
+  const m = /^(.*)\.([a-z0-9]{2,5})$/i.exec(name);
+  const stem = m ? m[1]! : name;
+  if (m && !NAME_EXTS[format].includes(m[2]!.toLowerCase())) return 'keep';
+  return stem.length > 0 && sanitizeBaseName(name) === stem ? 'replace' : 'keep';
+}
+
+/** Extensión de la key a reemplazar: respeta `foo.jpeg` legado (JPEG); si no, la del formato real. */
+export function replaceExtension(rawName: string, format: ImageFormat): string {
+  const m = /\.([a-z0-9]{2,5})$/i.exec(String(rawName ?? ''));
+  const asked = m?.[1]?.toLowerCase();
+  return asked && NAME_EXTS[format].includes(asked) ? asked : IMAGE_TYPES[format].ext;
+}
+
+/**
+ * Escribe la key reemplazando lo que haya. Toda la validación ya pasó; el put de R2 reemplaza de forma
+ * atómica (nunca se borra antes), así que si algo falla el objeto anterior queda intacto.
+ * Devuelve true si había un objeto (primero intenta crear; si ya existe, lo reemplaza).
+ */
+async function putReplacing(bucket: R2Bucket, key: string, obj: PendingObject): Promise<boolean> {
+  if (await putIfAbsent(bucket, key, obj)) return false;
+  await bucket.put(key, obj.bytes, {
+    httpMetadata: { contentType: IMAGE_TYPES[obj.format].contentType, cacheControl: obj.cacheControl },
+  });
+  return true;
+}
+
 /* ------------------------------------------------------------------ subida */
 
 /** Binding de Cloudflare Images (solo lo necesario para quitar el fondo). */
@@ -148,12 +212,14 @@ export interface UploadDeps {
 interface PendingObject {
   bytes: ArrayBuffer;
   format: ImageFormat;
+  /** Cache-Control guardado en la metadata de R2 (informativo: al servir manda `imageCacheControl`). */
+  cacheControl: string;
 }
 
 /** Put que solo crea (falla si la key ya existe). Devuelve false si otra escritura ganó. */
 async function putIfAbsent(bucket: R2Bucket, key: string, obj: PendingObject): Promise<boolean> {
   const res = await bucket.put(key, obj.bytes, {
-    httpMetadata: { contentType: IMAGE_TYPES[obj.format].contentType, cacheControl: IMAGE_CACHE_CONTROL },
+    httpMetadata: { contentType: IMAGE_TYPES[obj.format].contentType, cacheControl: obj.cacheControl },
     onlyIf: { etagDoesNotMatch: '*' },
   });
   return res !== null;
@@ -169,6 +235,8 @@ async function storeWithoutOverwrite(
   base: string,
   objects: PendingObject[],
   now: () => number,
+  /** Keys extra que, si existen, ocupan el nombre base (originales de otro formato con variants). */
+  occupiedBy: (candidate: string) => string[] = () => [],
 ): Promise<string> {
   const stamp = now().toString(36);
   for (let attempt = 0; attempt < 6; attempt++) {
@@ -179,7 +247,7 @@ async function storeWithoutOverwrite(
           ? `${base}-${stamp}`
           : `${base}-${stamp}-${crypto.getRandomValues(new Uint32Array(1))[0]!.toString(36)}`;
     const keys = objects.map((o) => `${keyPrefix}${candidate}.${IMAGE_TYPES[o.format].ext}`);
-    const existing = await Promise.all(keys.map((k) => bucket.head(k)));
+    const existing = await Promise.all([...keys, ...occupiedBy(candidate)].map((k) => bucket.head(k)));
     if (existing.some(Boolean)) continue;
 
     const written: string[] = [];
@@ -252,6 +320,10 @@ export async function handleUpload(
   if (!format) {
     return fail(415, 'Formato no soportado. Usá una imagen JPG, PNG, WebP o AVIF.', 'unsupported_media_type');
   }
+  const allowed = config.images?.uploadFormats;
+  const notAllowed = () =>
+    fail(415, `Formato no permitido. Formatos aceptados: ${allowed!.map((f) => IMAGE_TYPES[f].ext.toUpperCase()).join(', ')}.`, 'format_not_allowed');
+  if (allowed && !allowed.includes(format)) return notAllowed();
 
   const field = (name: string) => {
     const v = form.get(name);
@@ -260,6 +332,10 @@ export async function handleUpload(
   const wantsRemoveBg = field('removeBg') === '1' && config.images?.removeBackground === true;
 
   const rawName = field('filename') || field('name') || (file instanceof File ? file.name : '');
+  const overwrite = config.images?.overwrite === true;
+  if (overwrite && overwriteDecision(rawName, format) === 'invalid') {
+    return fail(400, 'Nombre de archivo inválido', 'invalid_filename');
+  }
   const base = sanitizeBaseName(rawName) || `foto-${now().toString(36)}`;
 
   // Quitar el fondo (opcional por config). La salida se vuelve a validar por magic bytes.
@@ -279,19 +355,48 @@ export async function handleUpload(
     }
   }
 
+  // La salida de removeBg (WebP) también tiene que estar en la allowlist.
+  if (allowed && !allowed.includes(format)) return notAllowed();
+
   // Sin recodificación en el servidor (v0.2.0): un solo objeto, el archivo validado.
-  const objects: PendingObject[] = [{ bytes, format }];
+  const objects: PendingObject[] = [{ bytes, format, cacheControl: imageCacheControl(config) }];
+
+  // Overwrite: se decide con el formato final (removeBg puede cambiarlo a WebP).
+  const replace = overwrite && overwriteDecision(rawName, format) === 'replace';
+  let ext = replace ? replaceExtension(rawName, format) : IMAGE_TYPES[format].ext;
+
+  // Con variants, las variantes se nombran por el nombre base: un original de otro formato con el
+  // mismo base (foo.jpg y foo.png) compartiría -w600/-w1200. Si el archivo es un original (su
+  // extensión es de origen), cualquier original existente con ese base ocupa el nombre.
+  const rule = variantRule(config);
+  const guardsBase = rule !== null && rule.sources.includes(ext);
+  const originalsOf = (candidate: string) => (guardsBase ? rule!.originalKeys(candidate, prefix.key, config) : []);
 
   let finalBase: string;
+  let replaced = false;
   try {
-    finalBase = await storeWithoutOverwrite(env.BUCKET, prefix.key, base, objects, now);
+    let doReplace = replace;
+    if (doReplace) {
+      const target = `${prefix.key}${base}.${ext}`;
+      const others = originalsOf(base).filter((k) => k !== target);
+      if (others.length && (await Promise.all(others.map((k) => env.BUCKET.head(k)))).some(Boolean)) doReplace = false;
+      else {
+        // base no tiene '/', '.' ni '..' (sanitizeBaseName): la key queda bajo el prefijo de imágenes.
+        replaced = await putReplacing(env.BUCKET, target, objects[0]!);
+        finalBase = base;
+      }
+    }
+    if (!doReplace) {
+      ext = IMAGE_TYPES[format].ext;
+      finalBase = await storeWithoutOverwrite(env.BUCKET, prefix.key, base, objects, now, originalsOf);
+    }
   } catch (err) {
     console.error('[images] no se pudo guardar la imagen:', err);
     return fail(500, 'No se pudo guardar la imagen', 'internal');
   }
 
   const main = objects[0]!;
-  const name = `${finalBase}.${IMAGE_TYPES[main.format].ext}`;
+  const name = `${finalBase!}.${ext}`;
 
   const origin = urlBase(request, config);
   return json(200, {
@@ -309,16 +414,18 @@ export async function handleUpload(
     originalSize: file.size,
     backgroundRemoved,
     removeBgError,
+    // Solo con images.overwrite: la forma de v0.2.x no cambia si la opción está apagada.
+    ...(overwrite ? { replaced } : {}),
   });
 }
 
 /* ------------------------------------------------------------------ servido */
 
 /** Cabeceras de req. 4 para una imagen servida. */
-function imageHeaders(contentType: string, obj: R2Object): Headers {
+function imageHeaders(contentType: string, obj: R2Object, cacheControl: string): Headers {
   const h = new Headers();
   h.set('Content-Type', contentType);
-  h.set('Cache-Control', IMAGE_CACHE_CONTROL);
+  h.set('Cache-Control', cacheControl);
   h.set('X-Content-Type-Options', 'nosniff');
   h.set('Content-Security-Policy', IMAGE_CSP);
   h.set('ETag', obj.httpEtag);
@@ -356,7 +463,9 @@ export function resolveImageKeys(
 /**
  * Req. 1 y 4: sirve solo keys bajo el prefijo de imágenes (o raiz con extensión de imagen si hay
  * fallback), nunca data/, private/, indexnow/. decodeURIComponent con try/catch => 400.
- * nosniff + CSP sandbox + Cache-Control immutable (seguro porque nunca se pisa una key). GET y HEAD.
+ * nosniff + CSP sandbox. GET y HEAD. Cache-Control: `immutable` 1 año por defecto (seguro porque
+ * nunca se pisa una key); con `images.overwrite` una key puede cambiar, así que se sirve con
+ * `public, max-age=300, must-revalidate` y se responde 304 si `If-None-Match` coincide con el ETag.
  *
  * C2: si la key es válida pero el objeto no está en R2, devuelve `null` para que el router haga
  * fallthrough a ASSETS (solo con `images.assetsFallback` !== false y binding `env.ASSETS`; si no,
@@ -375,18 +484,32 @@ export async function serveImage(request: Request, env: CmsEnv, config: CmsConfi
       : fail(404, 'Imagen no encontrada', 'not_found');
   }
 
+  const cacheControl = imageCacheControl(config);
+  const inm = config.images?.overwrite === true ? request.headers.get('if-none-match') : null;
   for (const key of resolved.keys) {
-    if (request.method === 'HEAD') {
+    if (request.method === 'HEAD' || inm) {
       const head = await env.BUCKET.head(key);
-      if (head) return new Response(null, { status: 200, headers: imageHeaders(resolved.contentType, head) });
-    } else {
-      const obj = await env.BUCKET.get(key);
-      if (obj) return new Response(obj.body, { status: 200, headers: imageHeaders(resolved.contentType, obj) });
+      if (!head) continue;
+      const headers = imageHeaders(resolved.contentType, head, cacheControl);
+      if (inm && etagMatches(inm, head.httpEtag)) {
+        headers.delete('Content-Length');
+        return new Response(null, { status: 304, headers });
+      }
+      if (request.method === 'HEAD') return new Response(null, { status: 200, headers });
     }
+    const obj = await env.BUCKET.get(key);
+    if (obj) return new Response(obj.body, { status: 200, headers: imageHeaders(resolved.contentType, obj, cacheControl) });
   }
   const assets = env.ASSETS as { fetch?: unknown } | undefined;
   if (config.images?.assetsFallback !== false && typeof assets?.fetch === 'function') return null;
   return fail(404, 'Imagen no encontrada', 'not_found');
+}
+
+/** `If-None-Match` (lista, `*`, ETags débiles) contra el ETag del objeto (comparación débil). */
+function etagMatches(header: string, etag: string): boolean {
+  const strip = (t: string) => t.trim().replace(/^W\//, '');
+  const want = strip(etag);
+  return header.split(',').some((t) => t.trim() === '*' || strip(t) === want);
 }
 
 /* ------------------------------------------------------------------ listado */
@@ -404,10 +527,58 @@ async function listAll(bucket: R2Bucket, options: R2ListOptions): Promise<R2Obje
   return out;
 }
 
+interface VariantRule {
+  /** Extensiones de origen (minúsculas). */
+  sources: string[];
+  /** true si el nombre es una variante (se oculta del listado). Sin distinguir mayúsculas. */
+  isVariant(name: string): boolean;
+  /** Nombres (relativos al prefijo) de las variantes esperadas de un original; [] si no lleva. */
+  expected(name: string): string[];
+  /** Nombre base (sin extensión de origen) de un original; null si no es un original con variantes. */
+  stemOf(name: string): string | null;
+  /** Keys posibles de originales con ese base: bajo el prefijo y, con rootFallback, en la raíz. */
+  originalKeys(stem: string, keyPrefix: string, config: CmsConfig): string[];
+}
+
+/** Regla de `images.variants`; null si la opción no está. */
+export function variantRule(config: CmsConfig): VariantRule | null {
+  const v = config.images?.variants;
+  if (!v) return null;
+  const ext = (v.extension ?? 'webp').toLowerCase();
+  const sources = (v.sourceExtensions ?? ['webp', 'jpg', 'jpeg', 'png']).map((e) => e.toLowerCase());
+  const variantEnds = v.suffixes.map((s) => `${s}.${ext}`.toLowerCase());
+  const isVariant = (name: string) => {
+    const lower = name.toLowerCase();
+    return variantEnds.some((end) => lower.endsWith(end) && lower.length > end.length);
+  };
+  const stemOf = (name: string): string | null => {
+    const e = extOf(name);
+    if (!sources.includes(e) || isVariant(name)) return null;
+    return name.slice(0, -(e.length + 1));
+  };
+  return {
+    sources,
+    isVariant,
+    stemOf,
+    expected(name) {
+      const stem = stemOf(name);
+      // Relativas al prefijo: las variantes van siempre ahí (también las de originales legados de la raíz).
+      return stem === null ? [] : v.suffixes.map((s) => `${stem}${s}.${ext}`);
+    },
+    originalKeys(stem, keyPrefix, cfg) {
+      const keys = sources.map((e) => `${keyPrefix}${stem}.${e}`);
+      if (cfg.images?.rootFallback && !stem.includes('/')) keys.push(...sources.map((e) => `${stem}.${e}`));
+      return keys;
+    },
+  };
+}
+
 /**
  * Contrato: GET /api/admin/images lista solo bajo el prefijo de imágenes (y la raiz plana con
  * extensión de imagen si hay rootFallback); `url` codificada. Oculta el `.avif` que tiene un
  * `.webp` hermano (variante del Hero), como en los sitios existentes. Orden: más nuevas primero.
+ * Con `images.variants`: oculta las variantes y agrega `missingVariants` a cada original que debe
+ * tenerlas (true si falta alguna bajo el prefijo).
  */
 export async function listImages(request: Request, env: CmsEnv, config: CmsConfig): Promise<Response> {
   const prefix = imagePrefix(config);
@@ -427,16 +598,26 @@ export async function listImages(request: Request, env: CmsEnv, config: CmsConfi
       }
     }
     const names = new Set(items.map((i) => i.name.toLowerCase()));
+    const rule = variantRule(config);
+    // Variantes presentes: solo las que están bajo el prefijo (ahí las sube el panel).
+    // Mismo criterio que isVariant: sin distinguir mayúsculas.
+    const present = new Set(rule ? items.filter((i) => i.key.startsWith(prefix.key) && rule.isVariant(i.name)).map((i) => i.name.toLowerCase()) : []);
     const images = items
       .filter((i) => !(/\.avif$/i.test(i.name) && names.has(i.name.toLowerCase().replace(/\.avif$/, '.webp'))))
+      .filter((i) => !rule?.isVariant(i.name))
       .sort((a, b) => b.obj.uploaded.getTime() - a.obj.uploaded.getTime())
-      .map((i) => ({
-        key: i.key,
-        name: i.name,
-        url: `${base}${prefix.path}${encodeName(i.name)}`,
-        size: i.obj.size,
-        uploaded: i.obj.uploaded.toISOString(),
-      }));
+      .map((i) => {
+        const item: { key: string; name: string; url: string; size: number; uploaded: string; missingVariants?: boolean } = {
+          key: i.key,
+          name: i.name,
+          url: `${base}${prefix.path}${encodeName(i.name)}`,
+          size: i.obj.size,
+          uploaded: i.obj.uploaded.toISOString(),
+        };
+        const expected = rule?.expected(i.name) ?? [];
+        if (expected.length) item.missingVariants = expected.some((n) => !present.has(n.toLowerCase()));
+        return item;
+      });
     return json(200, { success: true, images });
   } catch (err) {
     console.error('[images] listado falló:', err);
@@ -469,7 +650,11 @@ export function imageUrlToKey(value: string, config: CmsConfig): string | null {
 /**
  * Limpieza por comparación exacta de keys (no substring sobre el JSON). Solo borra keys bajo el
  * prefijo de imágenes (y raiz plana con extensión de imagen si hay rootFallback) que no estén en
- * `referenced`. Para `x.webp` también considera la variante `x.avif`. Devuelve las keys borradas.
+ * `referenced`. Para `x.webp` también considera la variante `x.avif`. Con
+ * `images.variants.deleteWithOriginal` (opt-in) también borra las variantes del original, salvo que
+ * otro original con el mismo nombre base (cualquier extensión de origen, en el prefijo o en la raíz)
+ * siga referenciado o siga en R2 después de esta limpieza. Ante la duda no se borra.
+ * Devuelve las keys borradas.
  */
 export async function deleteUnreferencedImages(
   env: CmsEnv,
@@ -487,7 +672,10 @@ export async function deleteUnreferencedImages(
     return Boolean(config.images?.rootFallback) && !key.includes('/') && isSafeRelativeName(key) && contentTypeForKey(key) !== null;
   };
 
+  const rule = config.images?.variants?.deleteWithOriginal === true ? variantRule(config) : null;
   const toCheck = new Set<string>();
+  /** variante -> nombre base del original que la trajo. */
+  const variantStem = new Map<string, string>();
   for (const key of candidates) {
     if (typeof key !== 'string' || !deletable(key)) continue;
     toCheck.add(key);
@@ -495,12 +683,45 @@ export async function deleteUnreferencedImages(
       const avif = key.replace(/\.webp$/i, '.avif');
       if (deletable(avif)) toCheck.add(avif);
     }
+    if (rule) {
+      const name = key.startsWith(prefix.key) ? key.slice(prefix.key.length) : key;
+      const stem = rule.stemOf(name);
+      if (stem === null) continue;
+      for (const v of rule.expected(name)) {
+        const vk = prefix.key + v;
+        if (deletable(vk) && !toCheck.has(vk)) variantStem.set(vk, stem);
+      }
+    }
   }
-  if (!toCheck.size) return [];
+  if (!toCheck.size && !variantStem.size) return [];
 
   const keys = [...toCheck];
   const heads = await Promise.all(keys.map((k) => env.BUCKET.head(k)));
   const existing = keys.filter((_, i) => heads[i]);
+  const deleting = new Set(existing);
+
+  // Variantes: solo si ningún otro original con el mismo base sobrevive (referenciado o en R2).
+  if (rule && variantStem.size) {
+    const survives = new Map<string, Promise<boolean>>();
+    const stemSurvives = (stem: string) => {
+      let p = survives.get(stem);
+      if (!p) {
+        const others = rule.originalKeys(stem, prefix.key, config).filter((k) => !deleting.has(k));
+        p = others.some((k) => referenced.has(k))
+          ? Promise.resolve(true)
+          : Promise.all(others.map((k) => env.BUCKET.head(k))).then((hs) => hs.some(Boolean));
+        survives.set(stem, p);
+      }
+      return p;
+    };
+    for (const [vk, stem] of variantStem) {
+      if (deleting.has(vk) || (await stemSurvives(stem))) continue;
+      if (await env.BUCKET.head(vk)) {
+        existing.push(vk);
+        deleting.add(vk);
+      }
+    }
+  }
   if (existing.length) await env.BUCKET.delete(existing);
   return existing;
 }
