@@ -4,6 +4,7 @@ import { serveIndexNowKey } from '../modules/indexnow';
 import { applyInternalFields } from '../public/visibility';
 import type { CmsStorage, ProductsDoc, SaveInput, SiteData } from '../storage/types';
 import { authenticate } from './auth';
+import { adminDataItems, adminSaveItems, d1Collection } from './admin-d1';
 import { checkCsrf } from './csrf';
 import { handleDeploy, triggerDeploy } from './deploy';
 import { adminOptionsResponse, jsonError, jsonOk, withAdminHeaders, withPublicCors } from './headers';
@@ -27,9 +28,29 @@ interface AdminRoute {
 
 const GET_ONLY = ['GET', 'HEAD'] as const;
 
+/**
+ * Protocolo por ítem: `storage.kind === 'd1'` con mappers. Se decide por config (compatible con
+ * `lazyStorage`), nunca por la presencia de métodos del storage. `{ kind: 'd1' }` sin mappers conserva
+ * el comportamiento de v0.3.0 (data/save por el camino clásico, que responde 500).
+ */
+function usesItemProtocol(config: CmsConfig): boolean {
+  return config.storage.kind === 'd1' && config.storage.items !== undefined && config.storage.data !== undefined;
+}
+
+// r2-json: adminData/adminSave intactos. d1: admin-d1.ts. /deploy: handleDeploy decide por storage.kind.
 const ADMIN_ROUTES: Record<string, AdminRoute> = {
-  '/api/admin/data': { name: 'data', methods: GET_ONLY, csrf: 'none', handler: (_r, _e, _c, rc) => adminData(rc) },
-  '/api/admin/save': { name: 'save', methods: ['POST'], csrf: 'json', handler: adminSave },
+  '/api/admin/data': {
+    name: 'data',
+    methods: GET_ONLY,
+    csrf: 'none',
+    handler: (_r, _e, _c, rc) => (usesItemProtocol(rc.config) ? adminDataItems(rc) : adminData(rc)),
+  },
+  '/api/admin/save': {
+    name: 'save',
+    methods: ['POST'],
+    csrf: 'json',
+    handler: (r, e, c, rc) => (usesItemProtocol(rc.config) ? adminSaveItems(r, e, c, rc) : adminSave(r, e, c, rc)),
+  },
   '/api/admin/deploy': {
     name: 'deploy',
     methods: ['GET', 'HEAD', 'POST'],
@@ -383,8 +404,24 @@ async function adminData({ config, storage }: RouterContext): Promise<Response> 
   });
 }
 
+/**
+ * Con d1 (decisión de la ola): si el mapper tiene `publicView`, la vista es la del storage tal cual; si
+ * no, además de lo que filtre el storage (solo activos), se descartan acá los ítems ocultos o en la
+ * papelera (`hidden === true`, `deletedAt` no nulo) como segunda barrera.
+ */
+function d1PublicItems(config: CmsConfig, products: ProductsDoc | null): ProductsDoc | null {
+  if (!usesItemProtocol(config) || config.storage.kind !== 'd1' || config.storage.items?.publicView) return products;
+  const collection = d1Collection(config);
+  if (!products || !Array.isArray(products[collection])) return products;
+  const visible = (products[collection] as unknown[]).filter(
+    (x) => isObj(x) && x.hidden !== true && (x.deletedAt === undefined || x.deletedAt === null),
+  );
+  return { ...products, [collection]: visible };
+}
+
 async function publicView({ config, storage }: RouterContext) {
-  const pub = await storage.publicData();
+  const raw = await storage.publicData();
+  const pub = config.storage.kind === 'd1' ? { ...raw, products: d1PublicItems(config, raw.products) } : raw;
   const names = extraNames(config);
   const m = migrateLegacyAccessories(pub.products, pub.extra, names);
   const extra = m.extra as Record<string, ProductsDoc>;

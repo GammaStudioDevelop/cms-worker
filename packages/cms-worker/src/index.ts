@@ -1,5 +1,5 @@
 import type { CmsConfig, CmsEnv, ResolvedConfig } from './config';
-import { bindingNames, validateConfig } from './config';
+import { bindingNames, D1_STORAGE_DEFAULTS, validateConfig } from './config';
 import { route } from './core/router';
 import { jsonError, withAdminHeaders } from './core/headers';
 import { runIndexNow } from './modules/indexnow';
@@ -12,6 +12,8 @@ import { imagePrefix } from './core/images';
 export type {
   CmsAdminRouteName,
   CmsConfig,
+  CmsD1StorageConfig,
+  CmsWriteInfo,
   CmsEnv,
   CmsIdentity,
   CmsImageFormat,
@@ -19,13 +21,26 @@ export type {
   CmsRoutesHandler,
   ResolvedConfig,
 } from './config';
-export { validateConfig } from './config';
+export { D1_STORAGE_DEFAULTS, validateConfig } from './config';
+export { CmsValidationError } from './storage/errors';
+export { planDataSync, planItemSync, stableHash } from './storage/d1-plan';
+export type { DataSyncAction, ItemSyncPlan } from './storage/d1-plan';
 export { authenticate } from './core/auth';
 export type { AuthResult } from './core/auth';
 export { checkCsrf } from './core/csrf';
 export { jsonError, jsonOk, withAdminHeaders } from './core/headers';
 export type {
   CmsStorage,
+  D1DataMapper,
+  D1ItemMapper,
+  D1VersionColumn,
+  D1VersionQuery,
+  ItemConflict,
+  ItemLoadResult,
+  ItemSaveContext,
+  ItemSaveInput,
+  ItemSaveResult,
+  ItemSyncStats,
   LoadResult,
   ProductsDoc,
   SaveInput,
@@ -50,7 +65,19 @@ function ownHosts(config: ResolvedConfig, request: Request): string[] {
 
 function createStorage(config: ResolvedConfig, env: CmsEnv, request: Request): CmsStorage {
   const prefix = imagePrefix(config).path;
-  if (config.storage.kind === 'd1') return createD1Storage({ db: env.DB, bucket: env.BUCKET, imagePrefix: prefix });
+  if (config.storage.kind === 'd1') {
+    const st = config.storage;
+    return createD1Storage({
+      db: env.DB,
+      bucket: env.BUCKET,
+      imagePrefix: prefix,
+      items: st.items,
+      data: st.data,
+      settingsTable: st.settingsTable ?? D1_STORAGE_DEFAULTS.settingsTable,
+      deployStatusKey: st.deployStatusKey ?? D1_STORAGE_DEFAULTS.deployStatusKey,
+      revField: st.revField ?? D1_STORAGE_DEFAULTS.revField,
+    });
+  }
   const st = config.storage;
   return createR2JsonStorage({
     bucket: env.BUCKET,
@@ -78,6 +105,17 @@ export function lazyStorage(factory: () => CmsStorage): CmsStorage {
     getSettings: async () => get().getSettings(),
     saveSettings: async (patch) => get().saveSettings(patch),
     referencedImageKeys: async () => get().referencedImageKeys(),
+    // Siempre presentes: el router elige el protocolo por `config.storage.kind`, no por estos métodos.
+    loadItems: async () => {
+      const s = get();
+      if (!s.loadItems) throw new Error('cms-worker: el storage no soporta el protocolo por ítem');
+      return s.loadItems();
+    },
+    saveItems: async (input) => {
+      const s = get();
+      if (!s.saveItems) throw new Error('cms-worker: el storage no soporta el protocolo por ítem');
+      return s.saveItems(input);
+    },
   };
 }
 

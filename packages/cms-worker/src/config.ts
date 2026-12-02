@@ -1,7 +1,7 @@
 import type { authenticate } from './core/auth';
 import type { checkCsrf } from './core/csrf';
 import type { jsonError, jsonOk, withAdminHeaders } from './core/headers';
-import type { CmsStorage } from './storage/types';
+import type { CmsStorage, D1DataMapper, D1ItemMapper } from './storage/types';
 
 /** Formatos de imagen que reconoce la subida (por magic bytes). */
 export type CmsImageFormat = 'jpeg' | 'png' | 'webp' | 'avif';
@@ -59,6 +59,42 @@ export interface CmsEnv {
   [key: string]: unknown;
 }
 
+/**
+ * Storage D1 (paso 0, contrato congelado). Sin opciones (`{ kind: 'd1' }`) se comporta como en v0.3.0:
+ * las rutas que no tocan datos funcionan y data/save responden 500 (para sitios que desactivan
+ * data/save/deploy con `adminRoutes` y los atienden en `routes`).
+ */
+export interface CmsD1StorageConfig {
+  kind: 'd1';
+  /** Mapeo de los ítems del sitio. Va junto con `data`. Obligatorio si se usa cualquier otra opción d1 y data/save están activas. */
+  items?: D1ItemMapper<any, any>;
+  /** Mapeo del documento del sitio. Va junto con `items`. */
+  data?: D1DataMapper;
+  /** Tabla clave-valor JSON del sitio (default 'site_settings'): columnas key, value, updated_at. Identificador SQL simple. */
+  settingsTable?: string;
+  /** Clave del estado del último deploy en `settingsTable` (default 'deploy_status'). */
+  deployStatusKey?: string;
+  /** Campo de versión que se agrega a cada ítem en /data (default '_rev'). */
+  revField?: string;
+  /** Tope del body de /save en bytes (default 5 MB) => 413 `payload_too_large`. */
+  maxBodyBytes?: number;
+}
+
+/** Defaults de `CmsD1StorageConfig`. */
+export const D1_STORAGE_DEFAULTS = {
+  settingsTable: 'site_settings',
+  deployStatusKey: 'deploy_status',
+  revField: '_rev',
+  maxBodyBytes: 5 * 1024 * 1024,
+} as const;
+
+/** Lo que recibe `onWrite`. */
+export interface CmsWriteInfo {
+  kind: 'save';
+  /** Cambió el documento del sitio. */
+  siteChanged: boolean;
+}
+
 export interface CmsConfig {
   site: {
     url: string;
@@ -93,7 +129,7 @@ export interface CmsConfig {
         /** Claves que se inyectan en `data` (admin y public) solo si faltan (p. ej. accessoryFilters). */
         dataDefaults?: Record<string, unknown>;
       }
-    | { kind: 'd1' };
+    | CmsD1StorageConfig;
   access: {
     /** Decisión del usuario: los Service Tokens siempre se rechazan en admin. */
     serviceTokens: 'reject';
@@ -219,6 +255,11 @@ export interface CmsConfig {
   protectAdminPages?: boolean;
   /** CORS en /api/public/* solo si el sitio lo necesita. Nunca en admin. */
   publicCors?: { allowOrigins: string[] };
+  /**
+   * Se llama una vez tras cada escritura exitosa de /api/admin/save (hoy solo con storage d1).
+   * Gancho de invalidación de caché del sitio. Si lanza: se loguea y la respuesta sigue siendo 200.
+   */
+  onWrite?: (env: CmsEnv, info: CmsWriteInfo) => Promise<void>;
 }
 
 export interface ResolvedConfig extends CmsConfig {}
@@ -230,6 +271,25 @@ const IMAGE_FORMATS: readonly CmsImageFormat[] = ['jpeg', 'png', 'webp', 'avif']
 const VARIANT_SUFFIX = /^[a-zA-Z0-9_-]{1,32}$/;
 const SOURCE_EXT = /^[a-z0-9]{2,5}$/;
 const HOST = /^[a-z0-9.-]+(:\d+)?$/i;
+/** Identificador SQL seguro (se interpola en SQL: nunca comillas, espacios ni puntos). */
+export const SQL_IDENT = /^[A-Za-z_][A-Za-z0-9_]{0,63}$/;
+const REV_FIELD = /^[A-Za-z_$][A-Za-z0-9_$]{0,63}$/;
+/**
+ * Nombres que `revField` no puede usar: campos de los ítems del contrato del panel (diseño §1.4),
+ * claves del body/respuesta de /save y nombres que tocan el prototipo.
+ */
+const RESERVED_REV_FIELDS: readonly string[] = [
+  'id', 'name', 'price', 'originalPrice', 'discount', 'promoTier', 'category', 'categories', 'description',
+  'images', 'stock', 'inStock', 'carousel', 'hidden', 'priority', 'attributes', 'publishedAt', 'expiresAt',
+  'deletedAt', 'deletedReason', 'createdAt', 'updatedAt',
+  'data', 'dataRev', 'force', 'rev', 'revs', 'success', 'source',
+  '__proto__', 'constructor', 'prototype', 'toString', 'valueOf', 'hasOwnProperty',
+];
+const ITEM_MAPPER_FNS = [
+  'id', 'name', 'normalize', 'load', 'isActive', 'editable', 'prepare', 'toPanel',
+  'upsertStatements', 'removeStatements', 'referencedImageKeys',
+] as const;
+const ITEM_MAPPER_OPTIONAL_FNS = ['cleanupStatements', 'publicView'] as const;
 
 /** Valida la config al arrancar (falla rapido con mensaje claro). Req. configuracion de arranque. */
 export function validateConfig(config: CmsConfig): ResolvedConfig {
@@ -253,7 +313,7 @@ export function validateConfig(config: CmsConfig): ResolvedConfig {
     }
   }
 
-  if (!isObj(config.storage) || (config.storage.kind !== 'r2-json' && config.storage.kind !== 'd1')) {
+  if (!isObj(config.storage as unknown) || (config.storage.kind !== 'r2-json' && config.storage.kind !== 'd1')) {
     bad("storage.kind debe ser 'r2-json' o 'd1'");
   } else if (config.storage.kind === 'r2-json') {
     const st = config.storage;
@@ -273,6 +333,8 @@ export function validateConfig(config: CmsConfig): ResolvedConfig {
     if (st.duplicateIds !== undefined && !['allow', 'collapse-identical', 'reject'].includes(st.duplicateIds)) {
       bad("storage.duplicateIds debe ser 'allow', 'collapse-identical' o 'reject'");
     }
+  } else {
+    validateD1Storage(config, config.storage, bad, isObj);
   }
 
   if (!isObj(config.access) || config.access.serviceTokens !== 'reject') bad("access.serviceTokens debe ser 'reject'");
@@ -383,12 +445,87 @@ export function validateConfig(config: CmsConfig): ResolvedConfig {
       }
   }
 
+  if (config.onWrite !== undefined && typeof config.onWrite !== 'function') bad('onWrite debe ser una funcion');
+
   if ((config.modules?.catalogApi || config.modules?.lifecycle) && config.storage?.kind !== 'd1') {
     bad("modules.catalogApi y modules.lifecycle requieren storage.kind 'd1'");
   }
 
   if (errors.length) throw new Error(`CmsConfig invalida:\n- ${errors.join('\n- ')}`);
   return config;
+}
+
+/** Reglas de `storage: { kind: 'd1', ... }`. */
+function validateD1Storage(
+  config: CmsConfig,
+  st: CmsD1StorageConfig,
+  bad: (msg: string) => void,
+  isObj: (v: unknown) => v is Record<string, unknown>,
+): void {
+  const known = ['kind', 'items', 'data', 'settingsTable', 'deployStatusKey', 'revField', 'maxBodyBytes'];
+  for (const k of Object.keys(st)) if (!known.includes(k)) bad(`storage.${k} no es una opcion conocida de storage d1`);
+
+  if (st.settingsTable !== undefined && (typeof st.settingsTable !== 'string' || !SQL_IDENT.test(st.settingsTable))) {
+    bad('storage.settingsTable debe ser un identificador SQL simple (letras, numeros y _, sin empezar con numero)');
+  }
+  if (st.deployStatusKey !== undefined && (typeof st.deployStatusKey !== 'string' || !SQL_IDENT.test(st.deployStatusKey))) {
+    bad('storage.deployStatusKey debe ser un nombre simple (letras, numeros y _, sin empezar con numero)');
+  }
+  if (st.revField !== undefined && (typeof st.revField !== 'string' || !REV_FIELD.test(st.revField))) {
+    bad('storage.revField debe ser un nombre de campo simple');
+  }
+  if (typeof st.revField === 'string' && RESERVED_REV_FIELDS.includes(st.revField)) {
+    bad(`storage.revField no puede ser '${st.revField}' (pisaría un campo del ítem o del panel)`);
+  }
+  if (st.maxBodyBytes !== undefined && !(Number.isInteger(st.maxBodyBytes) && st.maxBodyBytes > 0)) {
+    bad('storage.maxBodyBytes debe ser un entero positivo');
+  }
+
+  // Mappers: van juntos. Sin ninguna opción d1 (`{ kind: 'd1' }`) se mantiene el modo de v0.3.0.
+  const hasItems = st.items !== undefined;
+  const hasData = st.data !== undefined;
+  const hasOtherOptions = ['settingsTable', 'deployStatusKey', 'revField', 'maxBodyBytes'].some(
+    (k) => (st as unknown as Record<string, unknown>)[k] !== undefined,
+  );
+  const dataOrSaveActive = config.adminRoutes?.data !== false || config.adminRoutes?.save !== false;
+  if (hasItems !== hasData) bad('storage.items y storage.data van juntos (el mapper de ítems y el del documento)');
+  else if (!hasItems && hasOtherOptions && dataOrSaveActive) {
+    bad("storage d1 con /api/admin/data o /api/admin/save activas requiere storage.items y storage.data (o desactivarlas con adminRoutes)");
+  }
+
+  if (hasItems) {
+    const m = st.items as unknown;
+    if (!isObj(m)) bad('storage.items debe ser un objeto (D1ItemMapper)');
+    else {
+      if (typeof m.collection !== 'string' || !COLLECTION_NAME.test(m.collection)) bad('storage.items.collection debe ser un nombre simple');
+      else if (['data', 'settings', 'source', 'success', 'dataRev'].includes(m.collection)) {
+        bad(`storage.items.collection no puede ser '${m.collection}'`);
+      }
+      for (const f of ITEM_MAPPER_FNS) if (typeof m[f] !== 'function') bad(`storage.items.${f} debe ser una funcion`);
+      for (const f of ITEM_MAPPER_OPTIONAL_FNS) if (m[f] !== undefined && typeof m[f] !== 'function') bad(`storage.items.${f} debe ser una funcion`);
+      const vc = m.versionColumn;
+      if (!isObj(vc)) bad('storage.items.versionColumn es obligatorio ({ table, id, column }) para el guard atomico');
+      else
+        for (const k of ['table', 'id', 'column'] as const) {
+          if (typeof vc[k] !== 'string' || !SQL_IDENT.test(vc[k] as string)) bad(`storage.items.versionColumn.${k} debe ser un identificador SQL simple`);
+        }
+    }
+  }
+  if (hasData) {
+    const d = st.data as unknown;
+    if (!isObj(d)) bad('storage.data debe ser un objeto (D1DataMapper)');
+    else {
+      for (const f of ['load', 'plan'] as const) if (typeof d[f] !== 'function') bad(`storage.data.${f} debe ser una funcion`);
+      const vq = d.versionQuery;
+      if (!isObj(vq) || typeof vq.sql !== 'string' || !vq.sql.trim()) bad('storage.data.versionQuery.sql es obligatorio para el guard atomico');
+      else if (vq.params !== undefined && !Array.isArray(vq.params)) bad('storage.data.versionQuery.params debe ser un array');
+    }
+  }
+
+  if (config.deploy?.allowPanelHook !== undefined && config.deploy.allowPanelHook !== false) {
+    bad('deploy.allowPanelHook no se permite con storage d1 (el hook sale solo del secret DEPLOY_HOOK_URL)');
+  }
+  if (config.serveDataFiles) bad('serveDataFiles no se permite con storage d1');
 }
 
 /** Nombres efectivos de los bindings (opción `bindings` o los defaults de la librería). */

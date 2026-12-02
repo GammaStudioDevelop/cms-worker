@@ -2,6 +2,29 @@
 
 Formato: cada versión lista **Seguridad** primero, para saber qué sitios hay que actualizar.
 
+## [0.4.0] - 2026-12-02
+
+Storage D1. Los sitios con `r2-json` no cambian.
+
+### Seguridad
+- El guardado d1 es atómico: todo va en un solo `db.batch` con un guard que aborta si una versión leída (por ítem o del documento) cambió entre la lectura y la escritura. Se replanifica una vez; si vuelve a cruzarse otra escritura, `409` con `concurrent: true` y nada escrito. `force` salta el 409 del plan pero nunca el guard.
+- Las versiones que devuelve el save se releen después de escribir: si otra escritura se metió en el medio, el rev vuelve como `''` (el panel lo trata como desconocido) en vez de quedar marcado como propio.
+- Topes antes de normalizar o hashear: body de `/save` 5 MB (`413`), 5000 ítems, 64 niveles de anidamiento; body de `/deploy` 16 KiB.
+- Los identificadores SQL de la config (`versionColumn`, `settingsTable`) se validan como nombres simples; `revField` no puede ser un campo reservado.
+
+### Cambios
+- `storage: { kind: 'd1', items, data }` con dos mappers del sitio (`D1ItemMapper`, `D1DataMapper`): `/api/admin/data`, `/save` y `/deploy` pasan a funcionar con d1 (antes respondían 500).
+- Protocolo por ítem: `_rev` por ítem (`stableHash`) y `dataRev`; el save acepta `knownProducts`/`knownDataRev` y devuelve conflictos `edited`/`deleted` con nombre visible, `stats`, `revs`, `siteChanged`, `settingsChanged`, `dataSkipped`.
+- `CmsValidationError` para que el mapper devuelva `400 validation_error` con `details`.
+- `onWrite(env, { kind: 'save', siteChanged })`: gancho de invalidación de caché tras un save que escribió algo; si falla se loguea y el save sigue en 200.
+- Deploy con d1: solo si el plan del documento marca `deployNeeded`; estado en `settingsTable` (default `site_settings`) bajo `deployStatusKey` (default `deploy_status`).
+- Exportados: `D1_STORAGE_DEFAULTS`, `CmsValidationError`, `stableHash`, `planItemSync`, `planDataSync` y los tipos del protocolo (`D1ItemMapper`, `D1DataMapper`, `ItemSaveResult`, `CmsD1StorageConfig`, `CmsWriteInfo`, …).
+
+### Compatibilidad
+- Sitios con `r2-json`: sin cambios.
+- Sitios con `storage.kind: 'd1'` y rutas propias (`adminRoutes: { data: false, ... }`) siguen funcionando igual; para usar las rutas internas hay que pasar los mappers.
+- `modules.catalogApi` y `modules.lifecycle` siguen sin implementar.
+
 ## [0.3.0] - 2026-12-01
 
 Todo es opt-in: sin las opciones nuevas, el comportamiento es el de v0.2.1.

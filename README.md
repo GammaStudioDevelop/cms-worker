@@ -15,9 +15,8 @@ Qué resuelve: login con Access (validación del JWT), CSRF, lectura/escritura d
 | Redirección canónica, redirecciones legacy, sitemap | Listo |
 | IndexNow (cron + archivo de clave) | Listo |
 | Rutas propias del sitio (`routes`) | Listo |
-| **D1** (`storage: { kind: 'd1' }`, `modules.catalogApi`, `modules.lifecycle`) | **No soportado todavía (planificado).** El código existe como esqueleto sin funcionalidad. No lo uses en producción |
-
-`config.ts` ya acepta `storage.kind: 'd1'`, `modules.catalogApi` y `modules.lifecycle` para dejar fijada la forma de la configuración, pero en v0.2.0 no hacen nada útil. Usá `r2-json`.
+| Almacenamiento **D1** (`storage: { kind: 'd1' }`, con mappers del sitio) | Listo (v0.4.0) |
+| `modules.catalogApi`, `modules.lifecycle` | **No implementados todavía.** Se aceptan en la config pero no hacen nada |
 
 ## Requisitos
 
@@ -346,12 +345,17 @@ Incluye también los productos `hidden`; solo se quitan los campos de `storage.i
 | `site.canonicalHost` | `string` | sin definir | Host canónico sin esquema (`example.com`) |
 | `site.workersDevRedirect` | `boolean` | `true` si hay `canonicalHost` | Redirige `*.workers.dev` al canónico |
 | `site.redirectHosts` | `'www-and-workers-dev' \| 'all'` | `'www-and-workers-dev'` | Qué hosts se redirigen. Nunca localhost |
-| `storage.kind` | `'r2-json' \| 'd1'` | (obligatorio) | Usar `'r2-json'`. `'d1'` aún no funciona |
+| `storage.kind` | `'r2-json' \| 'd1'` | (obligatorio) | `'d1'` desde v0.4.0 (ver [Storage D1](#storage-d1-v040)). Las opciones de abajo hasta `dataDefaults` son de `r2-json` |
 | `storage.collections` | `string[]` | `['products']` | Colecciones; debe incluir `products`; no usar `data` ni `settings` |
 | `storage.internalFields` | `string[]` | `[]` | Campos que se quitan de la API pública |
 | `storage.stampDates` | `boolean` | `false` | Sella `createdAt`/`updatedAt` por producto |
 | `storage.duplicateIds` | `'allow' \| 'collapse-identical' \| 'reject'` | `'collapse-identical'` | Política ante IDs repetidos |
 | `storage.dataDefaults` | `Record<string, unknown>` | sin definir | Claves que se inyectan en `data` si faltan |
+| `storage.items` / `storage.data` | `D1ItemMapper` / `D1DataMapper` | sin definir | d1. Mappers del sitio; van juntos y son obligatorios si `data`/`save` están activas |
+| `storage.settingsTable` | `string` | `'site_settings'` | d1. Tabla clave-valor (`key`, `value`, `updated_at`) |
+| `storage.deployStatusKey` | `string` | `'deploy_status'` | d1. Clave del estado del último deploy |
+| `storage.revField` | `string` | `'_rev'` | d1. Campo de versión que se agrega a cada ítem en `/data` |
+| `storage.maxBodyBytes` | `number` | `5242880` (5 MB) | d1. Tope del body de `/save` (`413 payload_too_large`) |
 | `access.serviceTokens` | `'reject'` | (obligatorio) | Único valor válido |
 | `images.prefix` | `'/images/' \| '/media/'` | `'/images/'` | Prefijo público y en R2 |
 | `images.rootFallback` | `boolean` | `false` | También sirve/lista imágenes de la raíz del bucket |
@@ -370,8 +374,9 @@ Incluye también los productos `hidden`; solo se quitan los campos de `storage.i
 | `redirects.legacy` | `Record<string, string>` | sin definir | Origen -> destino (paths relativos). Exacto, o por prefijo si la clave termina en `/*` |
 | `redirects.sitemap` | `boolean` | `false` | `/sitemap.xml` -> `/sitemap-index.xml` |
 | `modules.indexnow` | `boolean \| { sitemapPath?: string }` | `false` | IndexNow; `sitemapPath` default `/sitemap-index.xml` |
-| `modules.catalogApi` | `boolean` | `false` | Requiere D1 (no soportado todavía) |
-| `modules.lifecycle` | `boolean` | `false` | Requiere D1 (no soportado todavía) |
+| `modules.catalogApi` | `boolean` | `false` | Requiere D1. Todavía no hace nada |
+| `modules.lifecycle` | `boolean` | `false` | Requiere D1. Todavía no hace nada |
+| `onWrite` | `(env, { kind: 'save', siteChanged }) => Promise<void>` | sin definir | v0.4.0 (d1). Se llama tras un `/save` que escribió algo (p. ej. invalidar una caché KV). Si lanza, se loguea y el save sigue siendo 200 |
 | `serveDataFiles` | `boolean` | `false` | Sirve `/data/data.json` y `/data/products.json` desde R2 |
 | `routes` | `(request, env, ctx, helpers) => Promise<Response \| null>` | sin definir | Rutas propias del sitio (ver abajo) |
 | `adminRoutes` | `{ data?, save?, deploy?, images?, upload?: boolean }` | todas `true` | v0.3.0. Una ruta admin interna en `false` la atiende el sitio vía `routes` (ver abajo) |
@@ -454,7 +459,41 @@ export default {
 - Las respuestas de la librería que no leen el body (401/403/404/405/413/415) lo descartan antes de responder (evita "Network connection lost" en `wrangler dev`).
 - Las `routes` del sitio reciben en modo handler un env **sin `ASSETS`** (y con los alias de `bindings`).
 - `protectAdminPages` solo protege lo que el host le pase: montá también `/admin` y `/admin/*` (como arriba). Cloudflare Access en el edge sobre `/admin*` y `/api/admin/*` sigue siendo obligatorio; la validación del Worker es una segunda capa.
-- `storage.kind: 'd1'` todavía no implementa `data`/`save`/`deploy` (responden 500); con d1 solo sirven imágenes, upload y rutas propias (el storage se crea recién al usarlo).
+- Con `storage.kind: 'd1'` el storage se crea recién al usarlo, así que imágenes, upload y rutas propias funcionan aunque `data`/`save` estén desactivadas.
+
+### Storage D1 (v0.4.0)
+
+Para sitios con su catálogo en D1. La librería es dueña del protocolo con el panel (versiones por ítem, conflictos, guardado atómico, deploy). El sitio solo aporta dos mappers que conocen su esquema:
+
+```ts
+import { createCmsHandler, CmsValidationError, type D1ItemMapper, type D1DataMapper } from '@gammastudio/cms-worker';
+
+const products: D1ItemMapper<Item, Row> = {
+  collection: 'products',
+  versionColumn: { table: 'products', id: 'id', column: 'updated_at' }, // cambia en TODA escritura
+  // id, name, normalize, load, isActive, editable, prepare, toPanel,
+  // upsertStatements, removeStatements, referencedImageKeys...
+};
+const siteData: D1DataMapper = {
+  versionQuery: { sql: 'SELECT MAX(updated_at) AS v FROM site_settings' }, // cubre todas las tablas del documento
+  // load, plan
+};
+
+const cms = createCmsHandler({
+  site: { url: 'https://example.com' },
+  storage: { kind: 'd1', items: products, data: siteData },
+  access: { serviceTokens: 'reject' },
+  bindings: { db: 'DB', bucket: 'CMS_BUCKET' },
+  onWrite: async (env) => { /* invalidar caché */ },
+});
+```
+
+- `GET /api/admin/data` → `{ success, data, dataRev, products: { products: [...] }, source: 'd1' }`; cada ítem lleva `_rev` (`revField`).
+- `POST /api/admin/save` acepta `data`, la lista de ítems, `knownProducts` (id → rev que conocía el panel), `knownDataRev` y `force`. Respuestas: 200 con `stats`, `revs`, `dataRev`, `siteChanged`, `settingsChanged`, `dataSkipped` y el resultado del deploy; 409 `conflict` con `conflicts: [{ id, name, reason: 'edited' | 'deleted' }]`, `dataConflict` y, si otra escritura se cruzó dos veces, `concurrent: true`; 400 `validation_error` con `details` cuando el mapper lanza `CmsValidationError`.
+- Todo el guardado va en un solo `db.batch` con un guard que aborta si alguna versión leída cambió en el medio (nunca pisa en silencio). `force` salta el 409 pero respeta el guard.
+- El deploy se dispara solo si `D1DataMapper.plan` devuelve `deployNeeded` (o con `POST /api/admin/deploy`); el estado queda en `settingsTable` bajo `deployStatusKey`.
+- Topes: body de `/save` 5 MB, 5000 ítems, 64 niveles de anidamiento; body de `/deploy` 16 KiB.
+- `stableHash`, `planItemSync` y `planDataSync` se exportan para que el sitio pueda probar sus mappers. Detalle del contrato en `docs/diseno-d1.md` (sección 10).
 
 ## Seguridad
 
