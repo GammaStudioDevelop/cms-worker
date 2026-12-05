@@ -1,0 +1,15 @@
+{
+  "name": "@gammastudio/cms-admin-playground",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "astro build",
+    "dev": "astro dev"
+  },
+  "dependencies": {
+    "@gammastudio/cms-worker": "link:../../..",
+    "@tailwindcss/vite": "^4.3.2",
+    "astro": "^7.3.6",
+    "tailwindcss": "^4.3.2"
+  }
+}

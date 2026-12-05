@@ -2,6 +2,29 @@
 
 Formato: cada versión lista **Seguridad** primero, para saber qué sitios hay que actualizar.
 
+## [0.5.0] - 2026-12-05
+
+Panel de administración compartido. El Worker (`@gammastudio/cms-worker`) no cambia: los sitios que no usan el panel nuevo pueden actualizar sin tocar nada.
+
+### Seguridad
+- El panel arma todo el DOM con `createElement` + `textContent`: sin `innerHTML` ni diálogos nativos (lo hace cumplir ESLint, también en extensiones). Las URLs de imágenes y enlaces se filtran (sin `javascript:`, `data:` ni hosts no permitidos).
+- Los datos de arranque se inyectan con `jsonForScript` (escapa `<`, `>`, `&`, U+2028/2029) y los colores del tema se validan antes de ir al `<style>`.
+- "Tu sesión venció" solo aparece si una prueba sin seguir redirects confirma el redirect de Access; un corte de red ya no lo dispara.
+- `removeBackground: "browser"` es experimental y la validación avisa: descarga el modelo desde un CDN externo. `true` usa Cloudflare Images en el Worker del sitio.
+
+### Cambios
+- Paquete `packages/cms-admin`, expuesto como `@gammastudio/cms-worker/admin` (componentes Astro, `styles/cms.css`, schema JSON). Se configura con `gammacms.config.json` v2 (schema en `admin/schema/`); las v1 se leen y se migran con la CLI `bin/cms-admin.mjs migrate-config`, que se corre desde una copia del repo.
+- Pestañas: `collection`, `view`, `single` (con `sections`), `object_list`, `category_tree`, `temporal`, `group` y `extension` (con `count`, `searchable`, `ctx.refreshData()`, `ctx.search`).
+- Tema con tokens `cms-*`, modo oscuro automático (`theme.dark: false` lo apaga), fuentes con peso configurable y 31 íconos (`icon`), sin emojis en la pestaña del navegador.
+- Imágenes: optimización en el navegador opcional (`optimizeImages`, apagada por defecto) con `formats`/`heroFormats` (WebP, AVIF o ambos), biblioteca, arrastrar para ordenar y portada; `removeBackground` por campo o global (apagado por defecto).
+- Tarjetas con descuento (`card.discount`), badges abajo (`position: "bottom"`) y barra de filtros configurable (`filters`, apagada por defecto).
+- `site.adminHost` + `cmsHostRedirect` (subdominio del panel) y `site.poweredBy` (pie "Desarrollado por", activo por defecto).
+- Calendario DD/MM/AAAA que se puede tipear y marca el día mientras se escribe, papelera con contador y búsqueda, borradores locales con autoguardado, transiciones entre pestañas y animaciones sin librerías (respetan `prefers-reduced-motion`).
+
+### Compatibilidad
+- Requiere Astro ≥ 7 y Tailwind ≥ 4 en el sitio.
+- Con `capabilities.storage: "d1"`, `listKey` tiene que coincidir con la colección (el backend usa la misma clave); la validación lo marca como error.
+
 ## [0.4.0] - 2026-12-02
 
 Storage D1. Los sitios con `r2-json` no cambian.

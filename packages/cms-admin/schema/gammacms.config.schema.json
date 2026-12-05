@@ -1,0 +1,1865 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://raw.githubusercontent.com/GammaStudioDevelop/cms-worker/main/packages/cms-admin/schema/gammacms.config.schema.json",
+  "title": "gammacms.config.json (v2)",
+  "description": "Configuración del panel compartido @gammastudio/cms-admin: sitio, tema, imágenes, capacidades del backend y pestañas (cada pestaña = una página). Las configs v1 (`collections[]`) se leen con normalizeConfig y se convierten con `cms-admin migrate-config`.",
+  "type": "object",
+  "required": [
+    "version",
+    "site",
+    "tabs"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": {
+      "type": "string",
+      "description": "Ruta o URL de este schema: `node_modules/@gammastudio/cms-worker/packages/cms-admin/schema/gammacms.config.schema.json` o la URL raw de GitHub del tag instalado."
+    },
+    "version": {
+      "const": 2,
+      "description": "Versión del esquema. Sin `version` se asume v1 y se normaliza en memoria."
+    },
+    "site": {
+      "type": "object",
+      "description": "Datos del sitio. Solo `id` es obligatorio.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Identificador fijo del sitio: minúsculas, números, \"-\" y \"_\". Es el prefijo de localStorage `cms:<id>:`; no lo cambies después de publicar.",
+          "pattern": "^[a-z0-9][a-z0-9_-]*$"
+        },
+        "name": {
+          "type": "string",
+          "description": "Nombre del sitio: `<title>` del panel (por defecto, el id)."
+        },
+        "adminTitle": {
+          "type": "string",
+          "description": "Texto de la barra superior (CmsNavBar).",
+          "default": "Panel de administración"
+        },
+        "homeUrl": {
+          "type": "string",
+          "description": "Destino del botón \"volver\" (CmsNavBar).",
+          "default": "/"
+        },
+        "adminHost": {
+          "type": "string",
+          "description": "Subdominio propio del panel, p. ej. \"admin.ejemplo.com\" (solo el host). Sin esta clave (default) el panel vive en el mismo dominio del sitio. Con la clave, `cmsHostRedirect` manda las páginas del panel a ese host (salvo en localhost). Requiere en Cloudflare: el subdominio apuntando al mismo Worker y la aplicación de Access en ese host (ver README).",
+          "pattern": "^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z]{2,63}$"
+        },
+        "locale": {
+          "type": "string",
+          "description": "Idioma para fechas y números (Intl).",
+          "default": "es-AR"
+        },
+        "currency": {
+          "type": "string",
+          "description": "Moneda ISO 4217 para `subtitleFormat: \"currency\"`.",
+          "default": "ARS",
+          "pattern": "^[A-Z]{3}$"
+        },
+        "timeZone": {
+          "type": "string",
+          "description": "Zona horaria IANA para \"hoy\" y los vencimientos.",
+          "default": "America/Argentina/Buenos_Aires"
+        },
+        "apiBase": {
+          "type": "string",
+          "description": "Prefijo de los endpoints del backend.",
+          "default": "/api/admin"
+        },
+        "basePath": {
+          "type": "string",
+          "description": "Ruta base del panel en el sitio (sin \"/\" final).",
+          "default": "/admin/cms"
+        },
+        "imagePrefix": {
+          "type": "string",
+          "description": "Prefijo público de las imágenes subidas (\"/images/\", \"/media/\").",
+          "default": "/images/"
+        },
+        "imageUrls": {
+          "enum": [
+            "absolute",
+            "relative"
+          ],
+          "description": "\"absolute\" (reescribe a imagePrefix) o \"relative\" (deja rutas relativas, como \"/media/...\").",
+          "default": "absolute"
+        },
+        "labels": {
+          "type": "object",
+          "description": "Textos de la barra, el deploy y las confirmaciones; sobrescriben los defaults en español (CmsNavBar, CmsDeployModal, CmsConfirmDialog).",
+          "additionalProperties": {
+            "type": "string",
+            "description": "Texto."
+          }
+        },
+        "unsavedWarning": {
+          "type": "boolean",
+          "description": "Avisa al cerrar la pestaña con cambios sin guardar (beforeunload).",
+          "default": false
+        },
+        "poweredBy": {
+          "type": "boolean",
+          "description": "Muestra \"Desarrollado por\" + logo de Gamma Studio al pie del menú lateral. `false` lo oculta.",
+          "default": true
+        },
+        "legacyDraftKeys": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "description": "Clave de localStorage."
+          },
+          "description": "Claves de borrador del panel anterior que se migran una vez a `cms:<id>:*`."
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "id"
+      ]
+    },
+    "theme": {
+      "type": "object",
+      "description": "Tema propio del panel (no hereda `data.colors` del sitio). Lo emite CmsLayout como variables CSS; sin `theme` se usan los defaults del paquete.",
+      "properties": {
+        "colors": {
+          "type": "object",
+          "description": "Colores del panel; cada clave genera `--color-cms-<clave>` (clase `bg-cms-<clave>`). Conocidas: bg, surface, surfaceAlt, border, accent, accentStrong, onAccent, danger, warning, info, success.",
+          "properties": {
+            "bg": {
+              "type": "string",
+              "description": "Color \"bg\" del tema.",
+              "pattern": "^(#([0-9a-fA-F]{3,4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})|(rgba?|hsla?|oklch|oklab|lab|lch)\\([0-9a-zA-Z.,%\\s/+-]+\\))$"
+            },
+            "surface": {
+              "type": "string",
+              "description": "Color \"surface\" del tema.",
+              "pattern": "^(#([0-9a-fA-F]{3,4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})|(rgba?|hsla?|oklch|oklab|lab|lch)\\([0-9a-zA-Z.,%\\s/+-]+\\))$"
+            },
+            "surfaceAlt": {
+              "type": "string",
+              "description": "Color \"surfaceAlt\" del tema.",
+              "pattern": "^(#([0-9a-fA-F]{3,4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})|(rgba?|hsla?|oklch|oklab|lab|lch)\\([0-9a-zA-Z.,%\\s/+-]+\\))$"
+            },
+            "border": {
+              "type": "string",
+              "description": "Color \"border\" del tema.",
+              "pattern": "^(#([0-9a-fA-F]{3,4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})|(rgba?|hsla?|oklch|oklab|lab|lch)\\([0-9a-zA-Z.,%\\s/+-]+\\))$"
+            },
+            "accent": {
+              "type": "string",
+              "description": "Color \"accent\" del tema.",
+              "pattern": "^(#([0-9a-fA-F]{3,4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})|(rgba?|hsla?|oklch|oklab|lab|lch)\\([0-9a-zA-Z.,%\\s/+-]+\\))$"
+            },
+            "accentStrong": {
+              "type": "string",
+              "description": "Color \"accentStrong\" del tema.",
+              "pattern": "^(#([0-9a-fA-F]{3,4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})|(rgba?|hsla?|oklch|oklab|lab|lch)\\([0-9a-zA-Z.,%\\s/+-]+\\))$"
+            },
+            "onAccent": {
+              "type": "string",
+              "description": "Color \"onAccent\" del tema.",
+              "pattern": "^(#([0-9a-fA-F]{3,4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})|(rgba?|hsla?|oklch|oklab|lab|lch)\\([0-9a-zA-Z.,%\\s/+-]+\\))$"
+            },
+            "danger": {
+              "type": "string",
+              "description": "Color \"danger\" del tema.",
+              "pattern": "^(#([0-9a-fA-F]{3,4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})|(rgba?|hsla?|oklch|oklab|lab|lch)\\([0-9a-zA-Z.,%\\s/+-]+\\))$"
+            },
+            "warning": {
+              "type": "string",
+              "description": "Color \"warning\" del tema.",
+              "pattern": "^(#([0-9a-fA-F]{3,4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})|(rgba?|hsla?|oklch|oklab|lab|lch)\\([0-9a-zA-Z.,%\\s/+-]+\\))$"
+            },
+            "info": {
+              "type": "string",
+              "description": "Color \"info\" del tema.",
+              "pattern": "^(#([0-9a-fA-F]{3,4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})|(rgba?|hsla?|oklch|oklab|lab|lch)\\([0-9a-zA-Z.,%\\s/+-]+\\))$"
+            },
+            "success": {
+              "type": "string",
+              "description": "Color \"success\" del tema.",
+              "pattern": "^(#([0-9a-fA-F]{3,4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})|(rgba?|hsla?|oklch|oklab|lab|lch)\\([0-9a-zA-Z.,%\\s/+-]+\\))$"
+            }
+          },
+          "patternProperties": {
+            "^[A-Za-z][A-Za-z0-9-]*$": {
+              "type": "string",
+              "description": "Color: #hex, rgb(), hsl() u oklch().",
+              "pattern": "^(#([0-9a-fA-F]{3,4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})|(rgba?|hsla?|oklch|oklab|lab|lch)\\([0-9a-zA-Z.,%\\s/+-]+\\))$"
+            }
+          },
+          "additionalProperties": false
+        },
+        "text": {
+          "type": "object",
+          "description": "Colores de texto; cada clave genera `--color-cms-<clave>` (p. ej. `main` -> clase `text-cms-main`). Conocidas: main, muted, inverse.",
+          "properties": {
+            "main": {
+              "type": "string",
+              "description": "Color de texto \"main\".",
+              "pattern": "^(#([0-9a-fA-F]{3,4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})|(rgba?|hsla?|oklch|oklab|lab|lch)\\([0-9a-zA-Z.,%\\s/+-]+\\))$"
+            },
+            "muted": {
+              "type": "string",
+              "description": "Color de texto \"muted\".",
+              "pattern": "^(#([0-9a-fA-F]{3,4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})|(rgba?|hsla?|oklch|oklab|lab|lch)\\([0-9a-zA-Z.,%\\s/+-]+\\))$"
+            },
+            "inverse": {
+              "type": "string",
+              "description": "Color de texto \"inverse\".",
+              "pattern": "^(#([0-9a-fA-F]{3,4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})|(rgba?|hsla?|oklch|oklab|lab|lch)\\([0-9a-zA-Z.,%\\s/+-]+\\))$"
+            }
+          },
+          "patternProperties": {
+            "^[A-Za-z][A-Za-z0-9-]*$": {
+              "type": "string",
+              "description": "Color: #hex, rgb(), hsl() u oklch().",
+              "pattern": "^(#([0-9a-fA-F]{3,4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})|(rgba?|hsla?|oklch|oklab|lab|lch)\\([0-9a-zA-Z.,%\\s/+-]+\\))$"
+            }
+          },
+          "additionalProperties": false
+        },
+        "fonts": {
+          "type": "object",
+          "description": "Tipografías; cada clave genera `--font-cms-<clave>`. Conocidas: sans, display.",
+          "patternProperties": {
+            "^[A-Za-z][A-Za-z0-9-]*$": {
+              "type": "object",
+              "description": "Una tipografía.",
+              "properties": {
+                "family": {
+                  "type": "string",
+                  "description": "Nombre de la familia (letras, números, espacios, \".\", \"_\", \"'\" y \"-\").",
+                  "pattern": "^[A-Za-z0-9 ._'-]+$"
+                },
+                "src": {
+                  "type": "string",
+                  "description": "Archivo de la fuente: ruta del sitio (\"/fonts/x.woff2\") o https://fonts.gstatic.com/... Sin `src` solo se usa `font-family` con fallback del sistema.",
+                  "pattern": "^(/[A-Za-z0-9._~/%-]+|https://fonts\\.gstatic\\.com/[^\\s\"'()<>]+)$"
+                },
+                "weight": {
+                  "type": "string",
+                  "description": "Peso del `@font-face`: \"400\", o el rango de una fuente variable (\"200 800\") para que las negritas no salgan sintetizadas.",
+                  "pattern": "^[1-9]00( [1-9]00)?$"
+                }
+              },
+              "additionalProperties": false,
+              "required": [
+                "family"
+              ]
+            }
+          },
+          "additionalProperties": false
+        },
+        "googleHref": {
+          "type": "string",
+          "description": "Alternativa a `fonts.*.src`: hoja de Google Fonts (solo host fonts.googleapis.com).",
+          "pattern": "^https://fonts\\.googleapis\\.com/[^\\s\"'<>]+$"
+        },
+        "dark": {
+          "description": "Modo oscuro: sigue la preferencia del sistema. Sin esta clave usa neutros oscuros del paquete (el acento se mantiene); un objeto pisa solo lo que cambia; `false` lo apaga.",
+          "oneOf": [
+            {
+              "const": false
+            },
+            {
+              "type": "object",
+              "description": "Solo lo que cambia en modo oscuro.",
+              "properties": {
+                "colors": {
+                  "type": "object",
+                  "description": "Colores para modo oscuro (pisan a los del paquete).",
+                  "patternProperties": {
+                    "^[A-Za-z][A-Za-z0-9-]*$": {
+                      "type": "string",
+                      "description": "Color: #hex, rgb(), hsl() u oklch().",
+                      "pattern": "^(#([0-9a-fA-F]{3,4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})|(rgba?|hsla?|oklch|oklab|lab|lch)\\([0-9a-zA-Z.,%\\s/+-]+\\))$"
+                    }
+                  },
+                  "additionalProperties": false
+                },
+                "text": {
+                  "type": "object",
+                  "description": "Textos para modo oscuro.",
+                  "patternProperties": {
+                    "^[A-Za-z][A-Za-z0-9-]*$": {
+                      "type": "string",
+                      "description": "Color: #hex, rgb(), hsl() u oklch().",
+                      "pattern": "^(#([0-9a-fA-F]{3,4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})|(rgba?|hsla?|oklch|oklab|lab|lch)\\([0-9a-zA-Z.,%\\s/+-]+\\))$"
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              },
+              "additionalProperties": false
+            }
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "images": {
+      "type": "object",
+      "description": "Imágenes: optimización, variantes y quitado de fondo (CmsImagePickerModal, optimizador).",
+      "properties": {
+        "optimizeImages": {
+          "description": "Optimización en el navegador (jSquash: WebP, AVIF según `formats`/`heroFormats`; las versiones livianas siempre WebP). Apagada por defecto: `true` (o `enabled: true`) la prende para todos los campos de imagen; cada campo puede prenderla o apagarla con su propio `optimizeImages`.",
+          "oneOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "object",
+              "description": "Ajustes de optimización.",
+              "properties": {
+                "enabled": {
+                  "type": "boolean",
+                  "description": "Activa la optimización en el navegador antes de subir. Apagada por defecto.",
+                  "default": false
+                },
+                "maxSize": {
+                  "type": "integer",
+                  "description": "Lado máximo en píxeles de las imágenes comunes.",
+                  "minimum": 100,
+                  "maximum": 8000,
+                  "default": 1600
+                },
+                "heroMaxSize": {
+                  "type": "integer",
+                  "description": "Lado máximo en píxeles de las imágenes \"hero\".",
+                  "minimum": 100,
+                  "maximum": 8000,
+                  "default": 1920
+                },
+                "webpQuality": {
+                  "type": "number",
+                  "description": "Calidad WebP (1 a 100).",
+                  "minimum": 1,
+                  "maximum": 100,
+                  "default": 80
+                },
+                "formats": {
+                  "type": "array",
+                  "items": {
+                    "enum": [
+                      "webp",
+                      "avif"
+                    ]
+                  },
+                  "description": "Formatos de las imágenes comunes: [\"webp\"], [\"avif\"] o [\"webp\", \"avif\"] (no vacía, sin repetidos). Con \"webp\" en la lista, WebP es la imagen principal (la que se guarda en el campo) y AVIF es una versión extra que se guarda en `avifName` (si el campo no tiene `avifName`, no se genera). Con [\"avif\"] sola, AVIF es la principal. Las versiones livianas (`images.variants`) siguen siendo siempre WebP.",
+                  "minItems": 1,
+                  "uniqueItems": true,
+                  "default": [
+                    "webp"
+                  ]
+                },
+                "heroFormats": {
+                  "type": "array",
+                  "items": {
+                    "enum": [
+                      "webp",
+                      "avif"
+                    ]
+                  },
+                  "description": "Igual que `formats`, pero para campos con `preset: \"hero\"`. Por defecto WebP + AVIF (el AVIF solo se genera si el campo tiene `avifName`).",
+                  "minItems": 1,
+                  "uniqueItems": true,
+                  "default": [
+                    "webp",
+                    "avif"
+                  ]
+                },
+                "avifQuality": {
+                  "type": "number",
+                  "description": "Calidad AVIF (1 a 100).",
+                  "minimum": 1,
+                  "maximum": 100,
+                  "default": 55
+                }
+              },
+              "additionalProperties": false
+            }
+          ]
+        },
+        "variants": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "description": "Sufijo de variante, p. ej. \"-w600\".",
+            "pattern": "^-?[A-Za-z0-9_-]+$"
+          },
+          "description": "Sufijos de las versiones livianas (deben coincidir con `images.variants` del worker); siempre se generan en WebP, sea cual sea `formats`; el selector las respeta al hacer backfill."
+        },
+        "removeBackground": {
+          "description": "Valor global. Quitar fondo. Default false. `true` (= \"server\") lo quita en el servidor con Cloudflare Images: el Worker del sitio necesita `images.removeBackground: true` y el binding `IMAGES`. \"browser\" es experimental (descarga el modelo desde un CDN externo en cada navegador).",
+          "oneOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "enum": [
+                "browser",
+                "server"
+              ],
+              "description": "Modo."
+            }
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "capabilities": {
+      "type": "object",
+      "description": "Funciones que ofrece el backend del sitio.",
+      "properties": {
+        "storage": {
+          "enum": [
+            "auto",
+            "r2-json",
+            "d1"
+          ],
+          "description": "\"auto\" detecta el backend por la respuesta de `/data` (`dataRev` -> d1, `rev` -> r2-json); o fíjalo.",
+          "default": "auto"
+        },
+        "itemEndpoint": {
+          "description": "Ruta de un ítem (\"/products/{id}\", GET/PUT inmediato) para acciones que no esperan a \"Guardar\" (p. ej. \"Mostrar\" un oculto). false = sin endpoint.",
+          "oneOf": [
+            {
+              "const": false
+            },
+            {
+              "type": "string",
+              "description": "Ruta con {id}."
+            }
+          ]
+        },
+        "temporalEndpoints": {
+          "description": "Endpoints del ciclo de vida del backend: `list` (estado y parámetros) y `extend` (extender un ítem). false = no hay.",
+          "oneOf": [
+            {
+              "const": false
+            },
+            {
+              "type": "object",
+              "description": "Endpoints.",
+              "properties": {
+                "list": {
+                  "type": "string",
+                  "description": "Ruta de la lista."
+                },
+                "extend": {
+                  "type": "string",
+                  "description": "Ruta de extensión, con {id}."
+                }
+              },
+              "additionalProperties": false,
+              "required": [
+                "list",
+                "extend"
+              ]
+            }
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "tabs": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/tab"
+      },
+      "description": "Pestañas del panel; cada una es una página (`/admin/cms/<slug>`). El orden del JSON es el del menú.",
+      "minItems": 1
+    }
+  },
+  "definitions": {
+    "tab": {
+      "description": "Una página del panel (una URL). Todas llevan slug, title y type; el resto de las claves depende de `type`.",
+      "type": "object",
+      "required": [
+        "slug",
+        "title",
+        "type"
+      ],
+      "properties": {
+        "slug": {
+          "type": "string",
+          "description": "Identificador de la pestaña; forma la URL (`/admin/cms/<slug>`). Único. La primera pestaña (o la de `default:true`) va en `/admin/cms`.",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$"
+        },
+        "title": {
+          "type": "string",
+          "description": "Título de página y de menú, tal cual se escribe: el sitio elige si lleva emoji (\"📦 Catálogo\"), ícono (`icon`) o nada. En la pestaña del navegador se muestra siempre sin emojis. `{count}` (con o sin paréntesis) pide el número de elementos: se quita del texto y se muestra como badge en el menú (colecciones, listas y extensiones ya lo muestran sin pedirlo)."
+        },
+        "description": {
+          "type": "string",
+          "description": "Subtítulo bajo el título."
+        },
+        "icon": {
+          "type": "string",
+          "description": "Ícono de trazo que se muestra en el menú y en el título de la sección, a la izquierda del texto. Es independiente del `title`: el panel no agrega ni quita emojis (para no ver los dos, no pongas emoji en el título). Con un nombre desconocido no se dibuja nada (aviso al validar). Válidos: settings, tags, tag, star, clock, eye-off, trash, shirt, palette, image, brand, box, wrench, truck, scale, review, pin, moto, kitchen, guests, camera, bolt, gear, home, info, users, calendar, list, phone, file, link."
+        },
+        "group": {
+          "type": "string",
+          "description": "Agrupa pestañas en el menú (\"⚙️ Configuración\"); el orden es el del JSON."
+        },
+        "default": {
+          "type": "boolean",
+          "description": "Pestaña que se abre en `/admin/cms` (a lo sumo una). Por defecto, la primera."
+        },
+        "type": {
+          "description": "Tipo de pestaña: define qué se edita y qué claves propias admite.",
+          "oneOf": [
+            {
+              "const": "collection",
+              "title": "collection",
+              "description": "Lista de ítems de una colección del backend (productos, accesorios, trabajos...): grilla de tarjetas con búsqueda, filtros, alta, edición en un panel lateral, duplicado y borrado. Claves propias: collection, listKey, idStrategy, entryLabel, searchPlaceholder, searchFields, card, filters, filter, duplicate, newEntryPosition, temporal, fields."
+            },
+            {
+              "const": "single",
+              "title": "single",
+              "description": "Un único objeto dentro de `data` (datos del sitio, contacto, textos): un formulario con sus campos. Sin `rootKey` edita la raíz de `data` (claves sueltas como listas de filtros). Con `sections` muestra varios bloques titulados en la misma página. Claves propias: rootKey, fields, sections."
+            },
+            {
+              "const": "object_list",
+              "title": "object_list",
+              "description": "Lista de objetos dentro de `data` (reseñas, horarios, marcas, turnos, álbumes): filas con alta, edición y borrado. Claves propias: rootKey, itemLabel, displayField, secondaryTemplate, imageField, badgeField, newEntryPosition, referencedBy, onDelete, fields."
+            },
+            {
+              "const": "category_tree",
+              "title": "category_tree",
+              "description": "Árbol de categorías con alta, renombre, movimiento y filtros principales; al renombrar o borrar actualiza en cascada el campo que usa la categoría en las colecciones. Claves propias: treeKey, filtersKey, cascade, onDelete."
+            },
+            {
+              "const": "view",
+              "title": "view",
+              "description": "Vista filtrada de otra pestaña `collection` (productos ocultos, por vencer): hereda sus campos y su tarjeta y solo muestra los ítems que cumplen `filter`. Puede ofrecer acciones rápidas. Claves propias: of, filter, quickActions."
+            },
+            {
+              "const": "extension",
+              "title": "extension",
+              "description": "Pestaña propia del sitio (invitados, papelera, reportes): el panel monta una extensión registrada con `defineExtensions` dentro de su shell. Claves propias: extension, options, usesSave, count, searchable."
+            }
+          ]
+        },
+        "lifetime": {
+          "enum": [
+            "permanent",
+            "temporal"
+          ],
+          "description": "\"permanent\" (por defecto) o \"temporal\": los ítems vencen (solo `collection`; usa `temporal`).",
+          "default": "permanent"
+        },
+        "collection": {
+          "type": "string",
+          "description": "`collection`: clave de la colección en `/data` y `/save` del backend (por defecto \"products\").",
+          "pattern": "^[A-Za-z0-9_-]+$"
+        },
+        "listKey": {
+          "type": "string",
+          "description": "`collection`: clave de la lista dentro de la respuesta (por defecto igual a `collection`)."
+        },
+        "idStrategy": {
+          "enum": [
+            "uuid",
+            "increment"
+          ],
+          "description": "`collection`: cómo se generan los ids nuevos: \"uuid\" (por defecto) o \"increment\" (máximo + 1).",
+          "default": "uuid"
+        },
+        "entryLabel": {
+          "type": "string",
+          "description": "`collection`: texto del botón de alta (\"Nuevo producto\")."
+        },
+        "searchPlaceholder": {
+          "type": "string",
+          "description": "`collection`: placeholder del buscador."
+        },
+        "searchFields": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "description": "Nombre de campo."
+          },
+          "description": "`collection`: campos donde busca el buscador (por defecto los de texto, lista y selección).",
+          "minItems": 1
+        },
+        "card": {
+          "type": "object",
+          "description": "Qué mostrar en cada tarjeta de la grilla.",
+          "properties": {
+            "title": {
+              "type": "string",
+              "description": "Campo que se muestra como título de la tarjeta (por defecto \"name\")."
+            },
+            "subtitle": {
+              "type": "string",
+              "description": "Campo del subtítulo (típicamente el precio)."
+            },
+            "subtitleFormat": {
+              "enum": [
+                "currency",
+                "text",
+                "date"
+              ],
+              "description": "Cómo formatear el subtítulo: \"currency\" (Intl con site.locale/currency), \"text\" o \"date\"."
+            },
+            "emptySubtitle": {
+              "type": "string",
+              "description": "Texto cuando el subtítulo está vacío o es 0 (p. ej. \"Consultar\")."
+            },
+            "image": {
+              "type": "string",
+              "description": "Campo de imágenes: se usa la primera como foto de la tarjeta."
+            },
+            "chips": {
+              "type": "string",
+              "description": "Campo (lista de textos) que se muestra como chips."
+            },
+            "badges": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "description": "Etiqueta sobre la tarjeta.",
+                "properties": {
+                  "field": {
+                    "type": "string",
+                    "description": "Campo que dispara el badge."
+                  },
+                  "equals": {
+                    "description": "Muestra `label` cuando el campo vale esto."
+                  },
+                  "label": {
+                    "type": "string",
+                    "description": "Texto del badge; admite {data.<ruta>}."
+                  },
+                  "map": {
+                    "type": "object",
+                    "description": "Alternativa a `equals`/`label`: valor del campo -> texto (admite {data.<ruta>}).",
+                    "additionalProperties": {
+                      "type": "string",
+                      "description": "Texto del badge."
+                    }
+                  },
+                  "tone": {
+                    "enum": [
+                      "default",
+                      "accent",
+                      "muted",
+                      "danger",
+                      "warning",
+                      "info",
+                      "success"
+                    ],
+                    "description": "Color del badge según el tema."
+                  },
+                  "position": {
+                    "enum": [
+                      "top",
+                      "bottom"
+                    ],
+                    "description": "Dónde va sobre la foto: \"top\" (default, arriba a la izquierda con las categorías) o \"bottom\" (abajo a la derecha, frente al precio; p. ej. ofertas)."
+                  }
+                },
+                "additionalProperties": false,
+                "required": [
+                  "field"
+                ]
+              },
+              "description": "Etiquetas condicionales sobre la tarjeta (ofertas, sin stock)."
+            },
+            "flags": {
+              "type": "object",
+              "description": "Estados que atenúan la tarjeta: { hidden: \"hidden\" } muestra \"Oculto\".",
+              "additionalProperties": {
+                "type": "string",
+                "description": "Nombre del campo booleano."
+              }
+            },
+            "dates": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "description": "Campo de fecha."
+              },
+              "description": "Campos de fecha que se muestran en la tarjeta (fechas de publicación y vencimiento)."
+            },
+            "discount": {
+              "description": "Precio con descuento sobre la foto: el precio original tachado y al lado el final (Math.round(base * (100 - porcentaje) / 100)). Una regla o una lista de reglas: gana la primera que da un porcentaje mayor que 0 y menor que 100 sobre un precio base mayor que 0. Sin descuento la tarjeta se ve igual que siempre.",
+              "anyOf": [
+                {
+                  "$ref": "#/definitions/cardDiscount"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/definitions/cardDiscount"
+                  },
+                  "description": "Reglas en orden de prioridad.",
+                  "minItems": 1
+                }
+              ]
+            }
+          },
+          "additionalProperties": false
+        },
+        "filters": {
+          "type": "object",
+          "description": "`collection`: barra de filtros sobre la grilla. Todo apagado por defecto: se prende lo que se quiera mostrar.",
+          "properties": {
+            "category": {
+              "type": "boolean",
+              "description": "Desplegable \"Todas las categorías (n)\" con contadores (campo `category`). Default false."
+            },
+            "featured": {
+              "type": "boolean",
+              "description": "Botón \"Destacados (n)\" (campo `carousel`). Default false."
+            },
+            "sort": {
+              "type": "boolean",
+              "description": "Desplegable de orden (\"Orden del sitio\", nombre, precio...). Default false."
+            }
+          },
+          "additionalProperties": false
+        },
+        "filter": {
+          "description": "`collection`: solo lista los ítems que cumplen el filtro (p. ej. {field:\"hidden\",equals:false}); un ítem sin la clave cuenta como `false`. La pestaña `view` complementaria muestra el resto. En `view`: filtro de la vista. `temporal` solo vale en `view`.",
+          "oneOf": [
+            {
+              "type": "object",
+              "description": "Filtro por valor: `field` más `equals` o `in`.",
+              "properties": {
+                "field": {
+                  "type": "string",
+                  "description": "Campo a comparar."
+                },
+                "equals": {
+                  "description": "El campo debe valer exactamente esto."
+                },
+                "in": {
+                  "type": "array",
+                  "items": {},
+                  "description": "El valor del campo debe estar en esta lista."
+                }
+              },
+              "additionalProperties": false,
+              "required": [
+                "field"
+              ]
+            },
+            {
+              "type": "object",
+              "description": "Filtro por estado temporal.",
+              "properties": {
+                "temporal": {
+                  "enum": [
+                    "active",
+                    "expiring",
+                    "expired"
+                  ],
+                  "description": "Estado temporal de la pestaña origen: \"active\", \"expiring\" (dentro del aviso) o \"expired\"."
+                }
+              },
+              "additionalProperties": false,
+              "required": [
+                "temporal"
+              ]
+            }
+          ]
+        },
+        "duplicate": {
+          "type": "object",
+          "description": "`collection`: comportamiento de \"Duplicar\".",
+          "properties": {
+            "suffix": {
+              "type": "string",
+              "description": "Texto que se agrega al nombre al duplicar (por defecto \" (Copia)\")."
+            },
+            "reset": {
+              "type": "object",
+              "description": "Campos que se reinician al duplicar: { publishedAt: \"today\" }.",
+              "additionalProperties": {
+                "type": "string",
+                "description": "\"today\" u otro valor."
+              }
+            },
+            "omitFields": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "description": "Campo."
+              },
+              "description": "Campos que no se copian (claves de negocio como `wholesaleId`)."
+            }
+          },
+          "additionalProperties": false
+        },
+        "newEntryPosition": {
+          "enum": [
+            "start",
+            "end"
+          ],
+          "description": "`collection`/`object_list`: dónde se inserta el ítem nuevo: \"start\" (por defecto) o \"end\".",
+          "default": "start"
+        },
+        "temporal": {
+          "type": "object",
+          "description": "Ciclo de vida de los ítems (solo con `lifetime: \"temporal\"`). Calcula los estados activo / por vencer / vencido.",
+          "properties": {
+            "startField": {
+              "type": "string",
+              "description": "Campo de fecha de inicio (se completa con hoy al crear). Por defecto \"publishedAt\"."
+            },
+            "endField": {
+              "type": "string",
+              "description": "Campo de fecha de fin. Por defecto \"expiresAt\"."
+            },
+            "durationMonths": {
+              "type": "object",
+              "description": "Meses de vida desde el inicio; calcula `endField` si está vacío. `from` permite que el cliente lo configure.",
+              "properties": {
+                "from": {
+                  "type": "string",
+                  "description": "Ruta \"data.<clave>\" desde la que se lee el valor configurable por el cliente.",
+                  "pattern": "^data\\.[^.\\s]+(\\.[^.\\s]+)*$"
+                },
+                "default": {
+                  "type": "integer",
+                  "description": "Valor si no hay dato (por defecto 6).",
+                  "minimum": 1,
+                  "default": 6
+                }
+              },
+              "additionalProperties": false
+            },
+            "warningDays": {
+              "type": "object",
+              "description": "Días antes del fin en que pasa a \"por vencer\".",
+              "properties": {
+                "from": {
+                  "type": "string",
+                  "description": "Ruta \"data.<clave>\" desde la que se lee el valor configurable por el cliente.",
+                  "pattern": "^data\\.[^.\\s]+(\\.[^.\\s]+)*$"
+                },
+                "default": {
+                  "type": "integer",
+                  "description": "Valor si no hay dato (por defecto 14).",
+                  "minimum": 1,
+                  "default": 14
+                }
+              },
+              "additionalProperties": false
+            },
+            "minDays": {
+              "type": "integer",
+              "description": "Mínimo de días desde hoy para un `endField` editado a mano.",
+              "minimum": 0,
+              "default": 7
+            },
+            "extend": {
+              "type": "object",
+              "description": "Cómo se extiende el plazo.",
+              "properties": {
+                "options": {
+                  "type": "array",
+                  "items": {
+                    "type": "integer",
+                    "description": "Meses.",
+                    "minimum": 1
+                  },
+                  "description": "Meses que se pueden sumar con \"Extender\".",
+                  "minItems": 1
+                },
+                "max": {
+                  "type": "integer",
+                  "description": "Máximo de meses acumulables.",
+                  "minimum": 1,
+                  "default": 36
+                },
+                "via": {
+                  "enum": [
+                    "draft",
+                    "endpoint"
+                  ],
+                  "description": "\"draft\" suma al borrador (se guarda con Guardar); \"endpoint\" llama a `capabilities.temporalEndpoints.extend`.",
+                  "default": "draft"
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "additionalProperties": false
+        },
+        "fields": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/field"
+          },
+          "description": "Campos del formulario."
+        },
+        "rootKey": {
+          "type": "string",
+          "description": "`single`/`object_list`: ruta con puntos al objeto o lista dentro de `data` (\"website\", \"kitchen.shifts\"). En `single` sin `rootKey` edita la raíz de `data`."
+        },
+        "sections": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/section"
+          },
+          "description": "`single`: varios bloques titulados en la misma página (en lugar de `fields`)."
+        },
+        "itemLabel": {
+          "type": "string",
+          "description": "`object_list`: nombre de un elemento para los botones (\"turno\" -> \"Agregar turno\")."
+        },
+        "displayField": {
+          "type": "string",
+          "description": "`object_list`: campo que se muestra como título de la fila."
+        },
+        "secondaryTemplate": {
+          "type": "string",
+          "description": "`object_list`: plantilla de la segunda línea con campos entre llaves (\"{from} a {to} hs\")."
+        },
+        "imageField": {
+          "type": "string",
+          "description": "`object_list`: campo de imagen (o lista) que se muestra como miniatura."
+        },
+        "badgeField": {
+          "type": "string",
+          "description": "`object_list`: campo que se muestra como badge."
+        },
+        "referencedBy": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "description": "Referencia a un campo de otra pestaña.",
+            "properties": {
+              "tab": {
+                "type": "string",
+                "description": "Slug de la pestaña destino (`collection` u `object_list`)."
+              },
+              "field": {
+                "type": "string",
+                "description": "Campo del destino que guarda el valor; admite rutas con puntos."
+              },
+              "separator": {
+                "type": "string",
+                "description": "Si el campo guarda varios valores en un solo texto, separador entre ellos (p. ej. \", \"); la cascada actualiza cada parte."
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "tab",
+              "field"
+            ]
+          },
+          "description": "`object_list`: campos de colecciones que guardan el nombre de estos elementos; al renombrar se actualizan."
+        },
+        "onDelete": {
+          "enum": [
+            "keep",
+            "remove"
+          ],
+          "description": "`object_list`/`category_tree`: al borrar un elemento referenciado, \"keep\" conserva el valor en los ítems y \"remove\" lo quita.",
+          "default": "keep"
+        },
+        "treeKey": {
+          "type": "string",
+          "description": "`category_tree`: clave del árbol en `data` (por defecto \"categoryTree\")."
+        },
+        "filtersKey": {
+          "type": "string",
+          "description": "`category_tree`: clave de la lista de filtros principales en `data` (por defecto \"filters\")."
+        },
+        "cascade": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "description": "Referencia a un campo de otra pestaña.",
+            "properties": {
+              "tab": {
+                "type": "string",
+                "description": "Slug de la pestaña destino (`collection` u `object_list`)."
+              },
+              "field": {
+                "type": "string",
+                "description": "Campo del destino que guarda el valor; admite rutas con puntos."
+              },
+              "separator": {
+                "type": "string",
+                "description": "Si el campo guarda varios valores en un solo texto, separador entre ellos (p. ej. \", \"); la cascada actualiza cada parte."
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "tab",
+              "field"
+            ]
+          },
+          "description": "`category_tree`: campos de colecciones que guardan la categoría; se actualizan al renombrar o borrar."
+        },
+        "of": {
+          "type": "string",
+          "description": "`view`: slug de la pestaña `collection` de la que muestra ítems; hereda sus campos."
+        },
+        "quickActions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "description": "Botón por ítem que modifica campos en el borrador.",
+            "properties": {
+              "label": {
+                "type": "string",
+                "description": "Texto del botón."
+              },
+              "set": {
+                "type": "object",
+                "description": "Campos a modificar en el borrador: { hidden: false }.",
+                "properties": {},
+                "additionalProperties": true
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "label",
+              "set"
+            ]
+          },
+          "description": "`view`: acciones rápidas por ítem (\"Mostrar\")."
+        },
+        "extension": {
+          "type": "string",
+          "description": "`extension`: nombre registrado con `defineExtensions` en el sitio.",
+          "pattern": "^[A-Za-z][A-Za-z0-9_-]*$"
+        },
+        "options": {
+          "type": "object",
+          "description": "`extension`: opciones libres que se pasan a la extensión (p. ej. { apiPath: \"/invitados\" }).",
+          "properties": {},
+          "additionalProperties": true
+        },
+        "usesSave": {
+          "type": "boolean",
+          "description": "`extension`: true si la extensión escribe en el borrador común (usa Guardar)."
+        },
+        "count": {
+          "type": "object",
+          "description": "`extension`: número del menú lateral que el panel pide solo, en cada página, sin esperar a que se abra la pestaña. Se vuelve a pedir tras cada guardado y cuando la extensión llama `ctx.refreshCounts()`.",
+          "properties": {
+            "endpoint": {
+              "type": "string",
+              "description": "Ruta de la API del sitio (relativa a `site.apiBase`, empieza con \"/\", sin \"//\" ni \"https://\"), p. ej. \"/lifecycle\". Se pide con GET.",
+              "pattern": "^/(?!/)[^\\s\\\\]*$"
+            },
+            "path": {
+              "type": "string",
+              "description": "Ruta con puntos dentro de la respuesta JSON (\"trash\", \"stats.total\"). Si el valor es una lista se usa su largo; si es un entero >= 0, ese número; otra cosa deja el menú sin número. Sin `path` se mira la respuesta entera.",
+              "pattern": "^[^.\\s]+(\\.[^.\\s]+)*$"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "endpoint"
+          ]
+        },
+        "searchable": {
+          "type": "boolean",
+          "description": "`extension`: muestra el buscador de la barra superior; la extensión lee el texto con `ctx.search`."
+        }
+      },
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "object_list"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "required": [
+              "rootKey"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "view"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "required": [
+              "of",
+              "filter"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "extension"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "required": [
+              "extension"
+            ]
+          }
+        }
+      ]
+    },
+    "field": {
+      "description": "Un campo editable del formulario.",
+      "type": "object",
+      "required": [
+        "name",
+        "type"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "Clave del dato dentro del objeto; con puntos para rutas anidadas (\"owners.main.phone\"). Única dentro de la lista.",
+          "pattern": "^[^.\\s]+(\\.[^.\\s]+)*$"
+        },
+        "label": {
+          "type": "string",
+          "description": "Texto de la etiqueta. Por defecto se deriva del nombre."
+        },
+        "type": {
+          "description": "Tipo de campo. Los alias se resuelven a su tipo canónico al normalizar.",
+          "oneOf": [
+            {
+              "const": "string",
+              "title": "string",
+              "description": "Texto de una línea. Opciones: format (p. ej. \"phone-ar\"), suggestionsSource (sugerencias desde `data.<ruta>`), placeholder."
+            },
+            {
+              "const": "textarea",
+              "title": "textarea",
+              "description": "Texto largo de varias líneas. Opción: rows."
+            },
+            {
+              "const": "number",
+              "title": "number",
+              "description": "Número. Opciones: step, min, max, unit (sufijo visual), integer (solo enteros). Alias: int, integer (integer:true) y float."
+            },
+            {
+              "const": "boolean",
+              "title": "boolean",
+              "description": "Interruptor sí/no. Opción: labels {on, off}."
+            },
+            {
+              "const": "date",
+              "title": "date",
+              "description": "Fecha AAAA-MM-DD. `default: \"today\"` precarga hoy; minDays exige una fecha al menos N días en el futuro."
+            },
+            {
+              "const": "time",
+              "title": "time",
+              "description": "Hora HH:MM."
+            },
+            {
+              "const": "select",
+              "title": "select",
+              "description": "Lista desplegable. Origen: options (textos o { value, label }, con `{data.<ruta>}` en los labels) u optionsSource. Con multiple:true permite elegir varias."
+            },
+            {
+              "const": "tags",
+              "title": "tags",
+              "description": "Lista de textos como chips, con opciones existentes para elegir (options / optionsSource) y alta libre. Alias: string_list."
+            },
+            {
+              "const": "color",
+              "title": "color",
+              "description": "Selector de color (guarda un #hex)."
+            },
+            {
+              "const": "phone",
+              "title": "phone",
+              "description": "Teléfono con formateo. Opciones: format (\"phone-ar\"), formattedName (dónde guardar la versión formateada), syncTo (campos que copian el valor), fallbackName."
+            },
+            {
+              "const": "image",
+              "title": "image",
+              "description": "Una imagen: subir (con optimización a WebP/AVIF y quitar fondo opcional) o elegir de la biblioteca. Opciones: avifName, preset, uploadPrefix, optimizeImages, removeBackground."
+            },
+            {
+              "const": "image_list",
+              "title": "image_list",
+              "description": "Galería ordenable de imágenes. Opciones: max, allowUrl, uploadPrefix, optimizeImages, removeBackground."
+            },
+            {
+              "const": "variants",
+              "title": "variants",
+              "description": "Lista de variantes con stock por variante (`[{ name, stock }]`: talles, tamaños, colores). defaultVariants define las sugeridas (S, M, L si no se indica). Alias: talles."
+            },
+            {
+              "const": "int",
+              "title": "int",
+              "description": "Alias de `number` con integer:true."
+            },
+            {
+              "const": "integer",
+              "title": "integer",
+              "description": "Alias de `number` con integer:true."
+            },
+            {
+              "const": "float",
+              "title": "float",
+              "description": "Alias de `number` (decimales)."
+            },
+            {
+              "const": "string_list",
+              "title": "string_list",
+              "description": "Alias de `tags`."
+            },
+            {
+              "const": "talles",
+              "title": "talles",
+              "description": "Alias de `variants`."
+            }
+          ]
+        },
+        "required": {
+          "type": "boolean",
+          "description": "El panel no deja guardar si está vacío."
+        },
+        "hint": {
+          "type": "string",
+          "description": "Ayuda debajo del campo."
+        },
+        "placeholder": {
+          "type": "string",
+          "description": "Texto de ejemplo dentro del campo."
+        },
+        "default": {
+          "description": "Valor inicial al crear un ítem. En `date` admite \"today\"."
+        },
+        "readonly": {
+          "type": "boolean",
+          "description": "Solo lectura: se muestra pero no se edita."
+        },
+        "showWhen": {
+          "$ref": "#/definitions/showWhen",
+          "description": "Muestra el campo solo si otro campo de la misma lista cumple la condición."
+        },
+        "suggestionsSource": {
+          "$ref": "#/definitions/source",
+          "description": "Solo `string`: sugerencias de autocompletado tomadas de `data.<ruta>` (si apunta a una lista de objetos usa su `name`)."
+        },
+        "format": {
+          "type": "string",
+          "description": "Formateador de texto: \"phone-ar\" (por defecto en `phone`)."
+        },
+        "rows": {
+          "type": "integer",
+          "description": "Solo `textarea`: alto en líneas.",
+          "minimum": 1,
+          "maximum": 40
+        },
+        "step": {
+          "type": "number",
+          "description": "Solo `number`: incremento del control (> 0).",
+          "exclusiveMinimum": 0
+        },
+        "min": {
+          "type": "number",
+          "description": "Solo `number`: valor mínimo."
+        },
+        "max": {
+          "type": "number",
+          "description": "`number`: valor máximo. `image_list`: cantidad máxima de imágenes."
+        },
+        "unit": {
+          "type": "string",
+          "description": "Solo `number`: unidad que se muestra junto al valor (\"km\", \"%\")."
+        },
+        "integer": {
+          "type": "boolean",
+          "description": "Solo `number`: acepta únicamente enteros. Los alias int/integer lo activan."
+        },
+        "labels": {
+          "type": "object",
+          "description": "Solo `boolean`: textos de los dos estados.",
+          "properties": {
+            "on": {
+              "type": "string",
+              "description": "Texto cuando está activado."
+            },
+            "off": {
+              "type": "string",
+              "description": "Texto cuando está desactivado."
+            }
+          },
+          "additionalProperties": false
+        },
+        "minDays": {
+          "type": "integer",
+          "description": "Solo `date`: mínimo de días en el futuro permitido (p. ej. 7 = al menos una semana desde hoy).",
+          "minimum": 0
+        },
+        "options": {
+          "type": "array",
+          "items": {
+            "oneOf": [
+              {
+                "type": "string",
+                "description": "Opción simple (valor = texto)."
+              },
+              {
+                "type": "object",
+                "description": "Opción con valor y texto distintos.",
+                "properties": {
+                  "value": {
+                    "type": "string",
+                    "description": "Valor guardado (puede ser vacío)."
+                  },
+                  "label": {
+                    "type": "string",
+                    "description": "Texto visible; admite {data.<ruta>}."
+                  }
+                },
+                "additionalProperties": false,
+                "required": [
+                  "value",
+                  "label"
+                ]
+              }
+            ]
+          },
+          "description": "`select`/`tags`: opciones fijas."
+        },
+        "optionsSource": {
+          "$ref": "#/definitions/source",
+          "description": "`select`/`tags`: opciones calculadas: \"data.<ruta>\" (lista en los datos), \"collection.<slug>.<campo>\" (valores de un campo de otra colección) o \"tree:<treeKey>\" (árbol de categorías). Admite una lista de orígenes."
+        },
+        "multiple": {
+          "type": "boolean",
+          "description": "Solo `select`: permite elegir varias opciones."
+        },
+        "validateOptions": {
+          "type": "boolean",
+          "description": "`select`: rechaza valores que no estén en las opciones actuales."
+        },
+        "selectLabel": {
+          "type": "string",
+          "description": "`tags`: texto sobre la lista de opciones existentes."
+        },
+        "chipsLabel": {
+          "type": "string",
+          "description": "`tags`: texto sobre los chips asignados."
+        },
+        "emptyLabel": {
+          "type": "string",
+          "description": "`tags`: texto cuando no hay ninguno."
+        },
+        "formattedName": {
+          "type": "string",
+          "description": "Solo `phone`: nombre del dato donde guardar la versión formateada."
+        },
+        "syncTo": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "description": "Nombre de campo."
+          },
+          "description": "Solo `phone`: otros datos que copian el valor."
+        },
+        "fallbackName": {
+          "type": "string",
+          "description": "Solo `phone`: dato desde el que se lee el valor si el propio está vacío."
+        },
+        "avifName": {
+          "type": "string",
+          "description": "Solo `image`: nombre del dato donde guardar la ruta de la versión AVIF extra (se genera cuando los formatos incluyen \"webp\" y \"avif\")."
+        },
+        "preset": {
+          "type": "string",
+          "description": "`image`/`image_list`: preset de optimización (\"hero\" usa heroMaxSize y heroFormats). Hay que ponerlo explícito; solo la migración desde v1 lo infiere en las imágenes con \"hero\" en el nombre."
+        },
+        "uploadPrefix": {
+          "type": "string",
+          "description": "`image`/`image_list`: prefijo del nombre de archivo al subir.",
+          "pattern": "^[A-Za-z0-9_-]+$"
+        },
+        "optimizeImages": {
+          "description": "`image`/`image_list`: optimizar las fotos de este campo. Sin esta clave vale lo de `images.optimizeImages` (apagado por defecto). `true` la prende con los ajustes globales; un objeto parcial cambia ajustes solo para este campo.",
+          "oneOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "object",
+              "description": "Ajustes parciales de optimización.",
+              "properties": {
+                "enabled": {
+                  "type": "boolean",
+                  "description": "Activa la optimización en el navegador antes de subir. Apagada por defecto.",
+                  "default": false
+                },
+                "maxSize": {
+                  "type": "integer",
+                  "description": "Lado máximo en píxeles de las imágenes comunes.",
+                  "minimum": 100,
+                  "maximum": 8000,
+                  "default": 1600
+                },
+                "heroMaxSize": {
+                  "type": "integer",
+                  "description": "Lado máximo en píxeles de las imágenes \"hero\".",
+                  "minimum": 100,
+                  "maximum": 8000,
+                  "default": 1920
+                },
+                "webpQuality": {
+                  "type": "number",
+                  "description": "Calidad WebP (1 a 100).",
+                  "minimum": 1,
+                  "maximum": 100,
+                  "default": 80
+                },
+                "formats": {
+                  "type": "array",
+                  "items": {
+                    "enum": [
+                      "webp",
+                      "avif"
+                    ]
+                  },
+                  "description": "Formatos de las imágenes comunes: [\"webp\"], [\"avif\"] o [\"webp\", \"avif\"] (no vacía, sin repetidos). Con \"webp\" en la lista, WebP es la imagen principal (la que se guarda en el campo) y AVIF es una versión extra que se guarda en `avifName` (si el campo no tiene `avifName`, no se genera). Con [\"avif\"] sola, AVIF es la principal. Las versiones livianas (`images.variants`) siguen siendo siempre WebP.",
+                  "minItems": 1,
+                  "uniqueItems": true,
+                  "default": [
+                    "webp"
+                  ]
+                },
+                "heroFormats": {
+                  "type": "array",
+                  "items": {
+                    "enum": [
+                      "webp",
+                      "avif"
+                    ]
+                  },
+                  "description": "Igual que `formats`, pero para campos con `preset: \"hero\"`. Por defecto WebP + AVIF (el AVIF solo se genera si el campo tiene `avifName`).",
+                  "minItems": 1,
+                  "uniqueItems": true,
+                  "default": [
+                    "webp",
+                    "avif"
+                  ]
+                },
+                "avifQuality": {
+                  "type": "number",
+                  "description": "Calidad AVIF (1 a 100).",
+                  "minimum": 1,
+                  "maximum": 100,
+                  "default": 55
+                }
+              },
+              "additionalProperties": false
+            }
+          ]
+        },
+        "removeBackground": {
+          "description": "`image`/`image_list`. Quitar fondo. Default false. `true` (= \"server\") lo quita en el servidor con Cloudflare Images: el Worker del sitio necesita `images.removeBackground: true` y el binding `IMAGES`. \"browser\" es experimental (descarga el modelo desde un CDN externo en cada navegador).",
+          "oneOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "enum": [
+                "browser",
+                "server"
+              ],
+              "description": "Modo."
+            }
+          ]
+        },
+        "allowUrl": {
+          "type": "boolean",
+          "description": "`image_list`: permite agregar una foto pegando su URL."
+        },
+        "defaultVariants": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "description": "Nombre de variante."
+          },
+          "description": "Solo `variants`: variantes sugeridas al crear (por defecto [\"S\",\"M\",\"L\"]).",
+          "minItems": 1
+        },
+        "immediate": {
+          "type": "boolean",
+          "description": "Solo `variants`: agrega el tercer estado \"entrega inmediata\" además de en stock / agotado."
+        }
+      },
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "select"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "anyOf": [
+              {
+                "required": [
+                  "options"
+                ]
+              },
+              {
+                "required": [
+                  "optionsSource"
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "section": {
+      "type": "object",
+      "description": "Bloque titulado dentro de una pestaña `single`.",
+      "properties": {
+        "title": {
+          "type": "string",
+          "description": "Título del bloque."
+        },
+        "description": {
+          "type": "string",
+          "description": "Subtítulo del bloque."
+        },
+        "type": {
+          "enum": [
+            "single",
+            "object_list"
+          ],
+          "description": "\"single\" (formulario) u \"object_list\" (lista)."
+        },
+        "rootKey": {
+          "type": "string",
+          "description": "Ruta con puntos dentro de `data`."
+        },
+        "itemLabel": {
+          "type": "string",
+          "description": "Como en `object_list`."
+        },
+        "displayField": {
+          "type": "string",
+          "description": "Como en `object_list`."
+        },
+        "secondaryTemplate": {
+          "type": "string",
+          "description": "Como en `object_list`."
+        },
+        "imageField": {
+          "type": "string",
+          "description": "Como en `object_list`."
+        },
+        "badgeField": {
+          "type": "string",
+          "description": "Como en `object_list`."
+        },
+        "newEntryPosition": {
+          "enum": [
+            "start",
+            "end"
+          ],
+          "description": "Como en `object_list`."
+        },
+        "fields": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/field"
+          },
+          "description": "Campos del bloque."
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "title",
+        "type"
+      ]
+    },
+    "showWhen": {
+      "type": "object",
+      "description": "Condición de visibilidad: `field` más exactamente uno de `equals`, `in`, `notIn`.",
+      "properties": {
+        "field": {
+          "type": "string",
+          "description": "Nombre del campo del que depende."
+        },
+        "equals": {
+          "description": "Se muestra si el campo vale exactamente esto."
+        },
+        "in": {
+          "type": "array",
+          "items": {},
+          "description": "Se muestra si el valor del campo está en esta lista."
+        },
+        "notIn": {
+          "type": "array",
+          "items": {},
+          "description": "Se muestra si el valor del campo NO está en esta lista."
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "field"
+      ]
+    },
+    "source": {
+      "description": "Origen de opciones.",
+      "oneOf": [
+        {
+          "type": "string",
+          "description": "\"data.<ruta>\", \"collection.<slug>.<campo>\" o \"tree:<treeKey>\".",
+          "pattern": "^(data\\.[^.\\s]+(\\.[^.\\s]+)*|collection\\.[^.\\s]+\\.[^.\\s]+|tree:[^.\\s]+)$"
+        },
+        {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "description": "Origen.",
+            "pattern": "^(data\\.[^.\\s]+(\\.[^.\\s]+)*|collection\\.[^.\\s]+\\.[^.\\s]+|tree:[^.\\s]+)$"
+          },
+          "description": "Varios orígenes (se unen).",
+          "minItems": 1
+        }
+      ]
+    },
+    "cardDiscount": {
+      "type": "object",
+      "description": "Regla de descuento de la tarjeta.",
+      "properties": {
+        "field": {
+          "type": "string",
+          "description": "Campo del ítem de donde sale el porcentaje (o la clave que busca `map`)."
+        },
+        "map": {
+          "type": "object",
+          "description": "Valor del campo (comparado como texto) -> porcentaje. Sin `map`, el valor del campo es el porcentaje (número o texto numérico).",
+          "additionalProperties": {
+            "oneOf": [
+              {
+                "type": "number",
+                "description": "Porcentaje (mayor que 0 y menor que 100).",
+                "exclusiveMinimum": 0,
+                "exclusiveMaximum": 100
+              },
+              {
+                "type": "string",
+                "description": "Ruta \"data.<ruta>\" con el porcentaje (p. ej. \"data.promotions.promoLow\").",
+                "pattern": "^data\\.[^.\\s]+(\\.[^.\\s]+)*$"
+              }
+            ]
+          }
+        },
+        "basePrice": {
+          "type": "string",
+          "description": "Campo con el precio base; si falta o está vacío se usa el campo de `card.subtitle`."
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "field"
+      ]
+    }
+  },
+  "x-components": [
+    {
+      "component": "CmsLayout",
+      "description": "Shell de la página: tema, fuentes, datos iniciales y arranque.",
+      "keys": [
+        "site.name",
+        "site.adminTitle",
+        "theme.*"
+      ]
+    },
+    {
+      "component": "CmsNavBar",
+      "description": "Barra superior: volver, menú móvil, borrador, Desplegar, Restablecer, Guardar, Salir.",
+      "keys": [
+        "site.homeUrl",
+        "site.adminTitle",
+        "site.labels",
+        "site.unsavedWarning"
+      ]
+    },
+    {
+      "component": "CmsSideBar / CmsSideBarLink",
+      "description": "Menú de pestañas con contadores.",
+      "keys": [
+        "tabs[].slug",
+        "tabs[].title",
+        "tabs[].group",
+        "tabs[].icon",
+        "{count}"
+      ]
+    },
+    {
+      "component": "CmsToolbar",
+      "description": "Título de la pestaña, buscador y botón \"Nuevo\".",
+      "keys": [
+        "title",
+        "searchPlaceholder",
+        "entryLabel",
+        "itemLabel"
+      ]
+    },
+    {
+      "component": "CmsSectionBlock",
+      "description": "Bloque titulado en pestañas con varias secciones.",
+      "keys": [
+        "sections[].title",
+        "sections[].description"
+      ]
+    },
+    {
+      "component": "CmsCollectionGrid / CmsCard",
+      "description": "Grilla de ítems con filtros, duplicado y borrado.",
+      "keys": [
+        "collection",
+        "listKey",
+        "card",
+        "filters",
+        "filter",
+        "searchFields",
+        "duplicate",
+        "idStrategy",
+        "newEntryPosition"
+      ]
+    },
+    {
+      "component": "CmsObjectList / CmsListRow",
+      "description": "Lista simple de objetos dentro de `data`.",
+      "keys": [
+        "rootKey",
+        "displayField",
+        "secondaryTemplate",
+        "imageField",
+        "badgeField",
+        "itemLabel",
+        "referencedBy"
+      ]
+    },
+    {
+      "component": "CmsSingleForm",
+      "description": "Formulario de un objeto.",
+      "keys": [
+        "rootKey",
+        "fields"
+      ]
+    },
+    {
+      "component": "CmsCategoryTree",
+      "description": "Árbol de categorías: alta, renombre, mover, filtros principales, contadores.",
+      "keys": [
+        "treeKey",
+        "filtersKey",
+        "cascade",
+        "onDelete"
+      ]
+    },
+    {
+      "component": "CmsTemporalList / CmsTemporalRow",
+      "description": "Vistas por estado temporal y extensión de plazos.",
+      "keys": [
+        "lifetime",
+        "temporal",
+        "view.filter.temporal",
+        "capabilities.temporalEndpoints"
+      ]
+    },
+    {
+      "component": "CmsEntryEditorModal",
+      "description": "Panel lateral de edición de un ítem.",
+      "keys": [
+        "fields",
+        "entryLabel"
+      ]
+    },
+    {
+      "component": "Widgets de campo",
+      "description": "Un widget por tipo de campo.",
+      "keys": [
+        "fields[].type",
+        "fields[].*"
+      ]
+    },
+    {
+      "component": "CmsImagePickerModal",
+      "description": "Biblioteca de imágenes, \"solo este ítem\" y backfill de variantes.",
+      "keys": [
+        "images.variants",
+        "site.imagePrefix",
+        "site.imageUrls"
+      ]
+    },
+    {
+      "component": "Optimizador de imágenes",
+      "description": "WebP/AVIF en el navegador antes de subir.",
+      "keys": [
+        "images.optimizeImages",
+        "fields[].optimizeImages"
+      ]
+    },
+    {
+      "component": "Quitar fondo",
+      "description": "En el navegador o en el servidor.",
+      "keys": [
+        "images.removeBackground",
+        "fields[].removeBackground"
+      ]
+    },
+    {
+      "component": "CmsDeployModal",
+      "description": "Estado y disparo del deploy.",
+      "keys": [
+        "site.labels.deploy*"
+      ]
+    },
+    {
+      "component": "CmsConfirmDialog / CmsToasts",
+      "description": "Confirmaciones y avisos del panel.",
+      "keys": [
+        "site.labels"
+      ]
+    },
+    {
+      "component": "CmsExtensionHost",
+      "description": "Monta una extensión del sitio.",
+      "keys": [
+        "type:\"extension\"",
+        "extension",
+        "options",
+        "usesSave",
+        "count",
+        "searchable"
+      ]
+    }
+  ]
+}

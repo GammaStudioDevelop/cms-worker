@@ -1,0 +1,86 @@
+---
+/**
+ * Menú lateral: una entrada por pestaña (orden del JSON), con `group` como encabezado cuando cambia.
+ * En móvil se abre con el botón de CmsNavBar (boot.ts alterna `-translate-x-full` y el overlay).
+ */
+import type { CmsConfig, TabConfig } from '../config/types.ts';
+import { label, tabHref } from '../client/api';
+import CmsSideBarLink from './CmsSideBarLink.astro';
+
+interface Props {
+  config: CmsConfig;
+  tab: TabConfig;
+}
+const { config, tab } = Astro.props;
+const t = (key: string) => label(config.site.labels, key);
+const countable = (type: TabConfig['type']) => type === 'collection' || type === 'object_list' || type === 'extension';
+const entries = config.tabs.map((item, i) => ({
+  item,
+  href: tabHref(config, item),
+  heading: item.group && item.group !== config.tabs[i - 1]?.group ? item.group : null,
+}));
+---
+
+<aside
+  id="cms-sidebar"
+  transition:name="cms-sidebar"
+  transition:animate="none"
+  class="w-64 bg-cms-surface/95 lg:bg-cms-surface/80 backdrop-blur-xl border-r border-cms-border flex flex-col shrink-0 absolute lg:relative z-30 inset-y-0 left-0 -translate-x-full lg:translate-x-0 transition-transform duration-300 ease-in-out shadow-2xl lg:shadow-none"
+>
+  <div class="p-4 border-b border-cms-border flex items-center justify-between">
+    <span class="text-xs font-cms-display uppercase tracking-widest text-cms-accent">{t('sections')}</span>
+    <button
+      type="button"
+      id="cms-btn-close-menu"
+      class="lg:hidden p-1 text-cms-muted hover:text-cms-main cursor-pointer"
+      aria-label="Cerrar menú"
+    >
+      <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <line x1="18" y1="6" x2="6" y2="18"></line>
+        <line x1="6" y1="6" x2="18" y2="18"></line>
+      </svg>
+    </button>
+  </div>
+
+  <nav class="flex-1 overflow-y-auto p-3 flex flex-col gap-1.5" aria-label={t('sections')}>
+    {
+      entries.map(({ item, href, heading }) => (
+        <>
+          {heading && <p class="mt-2 px-3 text-xs font-semibold uppercase tracking-wider text-cms-muted">{heading}</p>}
+          <CmsSideBarLink href={href} slug={item.slug} title={item.title} icon={item.icon} active={item.slug === tab.slug} countable={countable(item.type)} />
+        </>
+      ))
+    }
+  </nav>
+
+  {
+    config.site.poweredBy !== false && (
+      <div class="px-4 py-3 border-t border-cms-border">
+        <div class="flex items-center gap-2 text-xs text-cms-muted">
+          <span>Desarrollado por</span>
+          <a
+            href="https://gammastudio.com.ar/"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="group inline-flex items-center gap-1.5 text-cms-main hover:opacity-80 transition-opacity"
+          >
+            <svg
+              class="w-5 h-5 shrink-0 group-hover:scale-110 transition-transform duration-300"
+              viewBox="560 200 260 260"
+              fill="currentColor"
+              role="img"
+              aria-label="Logotipo de Gamma Studio"
+            >
+              <path d="M608 325v105h36V255h102l10-17 10-17-79-1h-79z" />
+              <path d="M682 310v17h37l-29 49-31 51-1 3h42l17-28 41-68 25-41-50-1h-51z" />
+              <circle cx="781.5" cy="410" r="19.5" />
+            </svg>
+            <span class="text-sm font-sans font-semibold">Gamma Studio</span>
+          </a>
+        </div>
+      </div>
+    )
+  }
+</aside>
+
+<div id="cms-sidebar-overlay" class="fixed inset-0 bg-black/70 backdrop-blur-sm z-20 hidden lg:hidden"></div>

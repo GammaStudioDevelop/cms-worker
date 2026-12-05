@@ -1,0 +1,723 @@
+{
+  "$schema": "https://raw.githubusercontent.com/GammaStudioDevelop/cms-worker/main/packages/cms-admin/schema/gammacms.config.schema.json",
+  "version": 2,
+  "site": {
+    "id": "tienda-motos",
+    "name": "Tienda Motos",
+    "adminTitle": "Panel de administración",
+    "homeUrl": "/",
+    "locale": "es-AR",
+    "currency": "ARS",
+    "timeZone": "America/Argentina/Buenos_Aires",
+    "apiBase": "/api/admin",
+    "basePath": "/admin/cms",
+    "imagePrefix": "/images/",
+    "imageUrls": "absolute",
+    "unsavedWarning": false,
+    "labels": {},
+    "legacyDraftKeys": []
+  },
+  "theme": {
+    "colors": {},
+    "text": {},
+    "fonts": {}
+  },
+  "images": {
+    "optimizeImages": {
+      "enabled": true,
+      "maxSize": 1600,
+      "heroMaxSize": 1920,
+      "webpQuality": 80,
+      "formats": [
+        "webp"
+      ],
+      "heroFormats": [
+        "webp",
+        "avif"
+      ],
+      "avifQuality": 55
+    },
+    "variants": [],
+    "removeBackground": false
+  },
+  "capabilities": {
+    "storage": "auto",
+    "itemEndpoint": false,
+    "temporalEndpoints": false
+  },
+  "tabs": [
+    {
+      "slug": "products",
+      "title": "Catálogo de Productos",
+      "description": "Motos, motos de agua y cuatriciclos publicados en el catálogo",
+      "icon": "moto",
+      "type": "collection",
+      "lifetime": "permanent",
+      "collection": "products",
+      "listKey": "products",
+      "idStrategy": "uuid",
+      "entryLabel": "Nuevo producto",
+      "searchPlaceholder": "Buscar por nombre, marca, modelo, categoría...",
+      "searchFields": [
+        "name",
+        "type",
+        "condition",
+        "brand",
+        "model",
+        "engine",
+        "power",
+        "transmission",
+        "color",
+        "category"
+      ],
+      "card": {
+        "title": "name",
+        "subtitle": "price",
+        "subtitleFormat": "currency",
+        "emptySubtitle": "Consultar",
+        "image": "images",
+        "chips": "category",
+        "badges": [
+          {
+            "field": "stock",
+            "equals": false,
+            "label": "Sin stock",
+            "tone": "muted"
+          }
+        ],
+        "flags": {
+          "hidden": "hidden"
+        }
+      },
+      "filters": {
+        "category": false,
+        "featured": false,
+        "sort": false
+      },
+      "duplicate": {
+        "suffix": " (Copia)",
+        "reset": {},
+        "omitFields": []
+      },
+      "newEntryPosition": "start",
+      "fields": [
+        {
+          "name": "name",
+          "label": "Título de la publicación",
+          "type": "string",
+          "required": true,
+          "placeholder": "Ej: Marca Modelo 300 0km"
+        },
+        {
+          "name": "type",
+          "label": "Tipo de producto",
+          "type": "select",
+          "required": true,
+          "default": "Moto",
+          "options": [
+            "Moto",
+            "Moto de agua",
+            "Cuatriciclo"
+          ],
+          "hint": "Define qué datos técnicos se piden: las motos de agua usan horas de uso en lugar de kilómetros."
+        },
+        {
+          "name": "condition",
+          "label": "Condición",
+          "type": "select",
+          "required": true,
+          "default": "Usado",
+          "options": [
+            "0km",
+            "Usado"
+          ],
+          "showWhen": {
+            "field": "type",
+            "in": [
+              "Moto",
+              "Moto de agua",
+              "Cuatriciclo"
+            ]
+          }
+        },
+        {
+          "name": "price",
+          "label": "Precio ($ ARS)",
+          "type": "number",
+          "required": true,
+          "step": 1000,
+          "min": 0,
+          "hint": "Precio de contado. Dejalo en 0 para mostrar \"Consultar precio\".",
+          "integer": false
+        },
+        {
+          "name": "brand",
+          "label": "Marca",
+          "type": "select",
+          "required": true,
+          "optionsSource": "data.brands",
+          "hint": "Se elige de la sección \"Marcas\". Si la marca no está, agregala ahí primero. Con ella se filtra el catálogo."
+        },
+        {
+          "name": "model",
+          "label": "Modelo",
+          "type": "string",
+          "placeholder": "Ej: Versys-X 300 ABS, GTI SE 170..."
+        },
+        {
+          "name": "year",
+          "label": "Año",
+          "type": "number",
+          "required": true,
+          "min": 1950,
+          "max": 2100,
+          "showWhen": {
+            "field": "type",
+            "in": [
+              "Moto",
+              "Moto de agua",
+              "Cuatriciclo"
+            ]
+          },
+          "integer": true
+        },
+        {
+          "name": "km",
+          "label": "Kilometraje",
+          "type": "number",
+          "min": 0,
+          "step": 100,
+          "unit": "km",
+          "hint": "En unidades 0km podés dejarlo vacío: se muestra \"0 km\".",
+          "showWhen": {
+            "field": "type",
+            "in": [
+              "Moto",
+              "Cuatriciclo"
+            ]
+          },
+          "integer": true
+        },
+        {
+          "name": "hours",
+          "label": "Horas de uso",
+          "type": "number",
+          "min": 0,
+          "unit": "hs",
+          "hint": "Horas de motor que marca el tablero. En unidades 0km podés dejarlo vacío.",
+          "showWhen": {
+            "field": "type",
+            "in": [
+              "Moto de agua"
+            ]
+          },
+          "integer": true
+        },
+        {
+          "name": "displacement",
+          "label": "Cilindrada",
+          "type": "number",
+          "min": 0,
+          "unit": "cc",
+          "showWhen": {
+            "field": "type",
+            "in": [
+              "Moto",
+              "Moto de agua",
+              "Cuatriciclo"
+            ]
+          },
+          "integer": true
+        },
+        {
+          "name": "engine",
+          "label": "Motor",
+          "type": "string",
+          "placeholder": "Ej: Bicilíndrico 4T, 3 cilindros Rotax...",
+          "showWhen": {
+            "field": "type",
+            "in": [
+              "Moto",
+              "Moto de agua",
+              "Cuatriciclo"
+            ]
+          }
+        },
+        {
+          "name": "power",
+          "label": "Potencia",
+          "type": "string",
+          "placeholder": "Ej: 40 HP, 170 HP",
+          "showWhen": {
+            "field": "type",
+            "in": [
+              "Moto",
+              "Moto de agua",
+              "Cuatriciclo"
+            ]
+          }
+        },
+        {
+          "name": "transmission",
+          "label": "Transmisión",
+          "type": "string",
+          "placeholder": "Ej: 6 velocidades, Automática CVT 4x4",
+          "showWhen": {
+            "field": "type",
+            "in": [
+              "Moto",
+              "Cuatriciclo"
+            ]
+          }
+        },
+        {
+          "name": "passengers",
+          "label": "Capacidad (personas)",
+          "type": "number",
+          "min": 1,
+          "max": 5,
+          "showWhen": {
+            "field": "type",
+            "in": [
+              "Moto de agua"
+            ]
+          },
+          "integer": true
+        },
+        {
+          "name": "color",
+          "label": "Color",
+          "type": "string",
+          "placeholder": "Ej: Verde Lime / Negro"
+        },
+        {
+          "name": "category",
+          "label": "Categorías / Filtros",
+          "type": "tags",
+          "required": true,
+          "optionsSource": "data.filters",
+          "selectLabel": "Categorías existentes:",
+          "chipsLabel": "Categorías asignadas al producto:",
+          "emptyLabel": "Sin categorías asignadas",
+          "hint": "La primera categoría es la principal (se usa en la miga de pan de la ficha)."
+        },
+        {
+          "name": "stock",
+          "label": "Disponible (en stock)",
+          "type": "boolean",
+          "default": true,
+          "hint": "Si está desactivado, la ficha muestra \"Sin stock\" y la foto en blanco y negro."
+        },
+        {
+          "name": "carousel",
+          "label": "Destacado en la portada",
+          "type": "boolean",
+          "default": false
+        },
+        {
+          "name": "hidden",
+          "label": "Ocultar de la web",
+          "type": "boolean",
+          "default": false,
+          "hint": "El producto se conserva en el CMS pero no se publica (por ejemplo, una unidad señada)."
+        },
+        {
+          "name": "description",
+          "label": "Descripción",
+          "type": "textarea",
+          "rows": 5,
+          "placeholder": "Estado, equipamiento, service realizado, papeles, etc."
+        },
+        {
+          "name": "images",
+          "label": "Galería de fotos",
+          "type": "image_list",
+          "required": true,
+          "hint": "La primera foto es la portada del producto."
+        }
+      ]
+    },
+    {
+      "slug": "accessories",
+      "title": "Accesorios y Repuestos",
+      "description": "Cascos, indumentaria, lubricantes, cubiertas y repuestos. Se publican solo en /accesorios",
+      "icon": "wrench",
+      "type": "collection",
+      "lifetime": "permanent",
+      "collection": "accessories",
+      "listKey": "accessories",
+      "idStrategy": "uuid",
+      "entryLabel": "Nuevo accesorio",
+      "searchPlaceholder": "Buscar por nombre, categoría, marca o modelo compatible...",
+      "searchFields": [
+        "name",
+        "category",
+        "brand",
+        "fitment",
+        "compatibleModels"
+      ],
+      "card": {
+        "title": "name",
+        "subtitle": "price",
+        "subtitleFormat": "currency",
+        "emptySubtitle": "Consultar",
+        "image": "images",
+        "chips": "compatibleModels",
+        "badges": [
+          {
+            "field": "stock",
+            "equals": false,
+            "label": "Sin stock",
+            "tone": "muted"
+          }
+        ],
+        "flags": {
+          "hidden": "hidden"
+        }
+      },
+      "filters": {
+        "category": false,
+        "featured": false,
+        "sort": false
+      },
+      "duplicate": {
+        "suffix": " (Copia)",
+        "reset": {},
+        "omitFields": []
+      },
+      "newEntryPosition": "start",
+      "fields": [
+        {
+          "name": "name",
+          "label": "Nombre del accesorio",
+          "type": "string",
+          "required": true,
+          "placeholder": "Ej: Casco LS2 Rapid, Kit de transmisión DID"
+        },
+        {
+          "name": "category",
+          "label": "Categoría",
+          "type": "select",
+          "required": true,
+          "optionsSource": "data.accessoryFilters",
+          "hint": "Se elige de \"Categorías de accesorios\" (sección \"Categorías\"). Es el filtro de la página de accesorios y la etiqueta de la tarjeta."
+        },
+        {
+          "name": "brand",
+          "label": "Marca (opcional)",
+          "type": "string",
+          "placeholder": "Ej: Motul, LS2, Valvoline",
+          "hint": "Texto libre: no hace falta cargarla en la sección \"Marcas\" (esa lista es para las marcas de motos). Para indicar con qué motos es compatible usá \"Compatibilidad\"."
+        },
+        {
+          "name": "price",
+          "label": "Precio ($ ARS)",
+          "type": "number",
+          "required": true,
+          "step": 100,
+          "min": 0,
+          "hint": "Dejalo en 0 para mostrar \"Consultar precio\".",
+          "integer": false
+        },
+        {
+          "name": "stock",
+          "label": "Disponible (en stock)",
+          "type": "boolean",
+          "default": true,
+          "hint": "Si está desactivado, se muestra \"Sin stock\" y la foto en blanco y negro."
+        },
+        {
+          "name": "hidden",
+          "label": "Ocultar de la web",
+          "type": "boolean",
+          "default": false,
+          "hint": "El accesorio se conserva en el CMS pero no se publica."
+        },
+        {
+          "name": "fitment",
+          "label": "Compatibilidad",
+          "type": "select",
+          "required": true,
+          "default": "Consultar",
+          "options": [
+            "Universal",
+            "Modelos específicos",
+            "Para el piloto",
+            "Consultar"
+          ],
+          "hint": "Universal: sirve para cualquier moto (ej. un aceite multigrado). Modelos específicos: elegís los modelos abajo. Para el piloto: cascos, indumentaria y equipamiento de quien maneja. Consultar: depende de la medida o el modelo; la web invita a preguntar por WhatsApp."
+        },
+        {
+          "name": "compatibleModels",
+          "label": "Modelos compatibles",
+          "type": "tags",
+          "required": true,
+          "optionsSource": [
+            "collection.products.model",
+            "collection.accessories.compatibleModels"
+          ],
+          "selectLabel": "Modelos ya cargados (catálogo y otros accesorios):",
+          "chipsLabel": "Modelos compatibles con este accesorio:",
+          "emptyLabel": "Sin modelos asignados",
+          "placeholder": "Escribí un modelo (ej: Honda XR 250 Tornado) y presioná Enter",
+          "hint": "Un modelo por etiqueta, con marca y modelo (ej: \"Honda XR 250 Tornado\").",
+          "showWhen": {
+            "field": "fitment",
+            "in": [
+              "Modelos específicos"
+            ]
+          }
+        },
+        {
+          "name": "installation",
+          "label": "Colocación en nuestro taller",
+          "type": "boolean",
+          "default": false,
+          "hint": "Activalo si el taller lo coloca o instala (cubiertas, kits de transmisión, repuestos). En cascos o indumentaria dejalo apagado."
+        },
+        {
+          "name": "description",
+          "label": "Descripción",
+          "type": "textarea",
+          "rows": 5,
+          "placeholder": "Características, medidas, materiales, talles, etc.",
+          "hint": "Solo notas generales: la compatibilidad y la colocación van en sus propios campos."
+        },
+        {
+          "name": "images",
+          "label": "Galería de fotos",
+          "type": "image_list",
+          "required": true,
+          "hint": "La primera foto es la portada del accesorio."
+        }
+      ]
+    },
+    {
+      "slug": "website",
+      "title": "Información General",
+      "description": "Datos de contacto y redes sociales",
+      "icon": "settings",
+      "type": "single",
+      "lifetime": "permanent",
+      "rootKey": "website",
+      "fields": [
+        {
+          "name": "name",
+          "label": "Nombre del negocio",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "telephone",
+          "label": "Teléfono WhatsApp",
+          "type": "string",
+          "required": true,
+          "placeholder": "+5491100000000",
+          "hint": "Con código de país y área, sin espacios. Lo usan todos los botones de WhatsApp."
+        },
+        {
+          "name": "email",
+          "label": "Correo electrónico",
+          "type": "string",
+          "placeholder": "contacto@ejemplo.com"
+        },
+        {
+          "name": "address",
+          "label": "Dirección",
+          "type": "string",
+          "placeholder": "Calle 1234, Ciudad, Provincia",
+          "hint": "Formato: Calle número, Ciudad, Provincia."
+        },
+        {
+          "name": "ubication",
+          "label": "Ubicación (link de Google Maps)",
+          "type": "string",
+          "placeholder": "https://maps.app.goo.gl/..."
+        },
+        {
+          "name": "instagram",
+          "label": "Enlace Instagram",
+          "type": "string"
+        },
+        {
+          "name": "facebook",
+          "label": "Enlace Facebook",
+          "type": "string"
+        },
+        {
+          "name": "description",
+          "label": "Descripción del negocio",
+          "type": "textarea",
+          "rows": 3,
+          "hint": "Se usa como descripción para Google y redes sociales."
+        }
+      ]
+    },
+    {
+      "slug": "hours",
+      "title": "Horarios de Atención",
+      "description": "Días y horarios que se muestran en el sitio",
+      "icon": "clock",
+      "type": "object_list",
+      "lifetime": "permanent",
+      "rootKey": "hours",
+      "itemLabel": "ítem",
+      "displayField": "days",
+      "secondaryTemplate": "{time}",
+      "newEntryPosition": "start",
+      "onDelete": "keep",
+      "fields": [
+        {
+          "name": "days",
+          "label": "Días",
+          "type": "string",
+          "required": true,
+          "placeholder": "Ej: Lunes a Viernes"
+        },
+        {
+          "name": "time",
+          "label": "Horario",
+          "type": "string",
+          "required": true,
+          "placeholder": "Ej: 9:00 a 13:00 y 16:00 a 20:00 hs"
+        }
+      ]
+    },
+    {
+      "slug": "brands",
+      "title": "Marcas",
+      "description": "Marcas de motos. Todas se muestran en la portada, primero las que tienen algo a la venta",
+      "icon": "brand",
+      "type": "object_list",
+      "lifetime": "permanent",
+      "rootKey": "brands",
+      "itemLabel": "ítem",
+      "displayField": "name",
+      "imageField": "logo",
+      "newEntryPosition": "start",
+      "onDelete": "keep",
+      "fields": [
+        {
+          "name": "name",
+          "label": "Nombre de la marca",
+          "type": "string",
+          "required": true,
+          "hint": "Si la renombrás, actualizala también en los productos que la usen."
+        },
+        {
+          "name": "logo",
+          "label": "Logo",
+          "type": "image",
+          "removeBackground": "server",
+          "hint": "Al subirlo se le quita el fondo automáticamente. En la web se muestra en un solo color. Si queda vacío, se muestra el nombre."
+        }
+      ]
+    },
+    {
+      "slug": "taxonomies",
+      "title": "Categorías",
+      "description": "Categorías / filtros del catálogo y de los accesorios",
+      "icon": "tags",
+      "type": "single",
+      "lifetime": "permanent",
+      "fields": [
+        {
+          "name": "filters",
+          "label": "Categorías del catálogo",
+          "type": "tags",
+          "chipsLabel": "Categorías actuales (en este orden aparecen en la web):",
+          "emptyLabel": "Sin categorías",
+          "hint": "Si renombrás o quitás una categoría, actualizala también en los productos que la usen."
+        },
+        {
+          "name": "accessoryFilters",
+          "label": "Categorías de accesorios y repuestos",
+          "type": "tags",
+          "chipsLabel": "Categorías actuales (en este orden aparecen como filtros en /accesorios):",
+          "emptyLabel": "Sin categorías",
+          "hint": "Son los filtros de la página de accesorios y de la portada. Si renombrás o quitás una, actualizala también en los accesorios que la usen."
+        }
+      ]
+    },
+    {
+      "slug": "reviews",
+      "title": "Opiniones de Clientes",
+      "description": "Testimonios que se muestran en la portada",
+      "icon": "star",
+      "type": "object_list",
+      "lifetime": "permanent",
+      "rootKey": "reviews",
+      "itemLabel": "ítem",
+      "displayField": "name",
+      "secondaryTemplate": "{comment}",
+      "newEntryPosition": "start",
+      "onDelete": "keep",
+      "fields": [
+        {
+          "name": "name",
+          "label": "Nombre del cliente",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "rating",
+          "label": "Calificación (1 a 5)",
+          "type": "number",
+          "required": true,
+          "min": 1,
+          "max": 5,
+          "default": 5,
+          "integer": true
+        },
+        {
+          "name": "comment",
+          "label": "Comentario / Testimonio",
+          "type": "textarea",
+          "rows": 3,
+          "required": true
+        },
+        {
+          "name": "date",
+          "label": "Fecha",
+          "type": "string",
+          "placeholder": "Ej: Marzo 2026"
+        }
+      ]
+    },
+    {
+      "slug": "colors",
+      "title": "Colores de Marca",
+      "description": "Colores del sitio en modo claro y oscuro",
+      "icon": "palette",
+      "type": "single",
+      "lifetime": "permanent",
+      "rootKey": "colors",
+      "fields": [
+        {
+          "name": "primary",
+          "label": "Fondo (modo claro)",
+          "type": "color",
+          "required": true
+        },
+        {
+          "name": "secondary",
+          "label": "Color de marca (modo claro)",
+          "type": "color",
+          "required": true
+        },
+        {
+          "name": "primaryDark",
+          "label": "Fondo (modo oscuro)",
+          "type": "color",
+          "required": true
+        },
+        {
+          "name": "secondaryDark",
+          "label": "Color de marca (modo oscuro)",
+          "type": "color",
+          "required": true
+        }
+      ]
+    }
+  ]
+}

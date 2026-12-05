@@ -1,0 +1,192 @@
+{
+  "version": 2,
+  "site": {
+    "id": "playground",
+    "name": "Sitio de ejemplo",
+    "adminTitle": "Panel del sitio de ejemplo"
+  },
+  "theme": {
+    "colors": {
+      "bg": "#f5f5f4",
+      "surface": "#ffffff",
+      "border": "#e7e5e4",
+      "accent": "#0f766e",
+      "accentStrong": "#115e59"
+    },
+    "text": {
+      "main": "#1c1917",
+      "muted": "#78716c"
+    },
+    "dark": {
+      "colors": {
+        "bg": "#0c0a09",
+        "surface": "#1c1917",
+        "border": "#44403c"
+      },
+      "text": {
+        "main": "#f5f5f4",
+        "muted": "#a8a29e"
+      }
+    }
+  },
+  "tabs": [
+    {
+      "slug": "productos",
+      "title": "📦 Productos ({count})",
+      "type": "collection",
+      "default": true,
+      "collection": "products",
+      "entryLabel": "producto",
+      "fields": [
+        {
+          "name": "name",
+          "label": "Nombre",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "price",
+          "label": "Precio",
+          "type": "number"
+        },
+        {
+          "name": "hidden",
+          "label": "Oculto",
+          "type": "boolean"
+        },
+        {
+          "name": "publishedAt",
+          "label": "Publicado",
+          "type": "date",
+          "default": "today"
+        },
+        {
+          "name": "expiresAt",
+          "label": "Vence",
+          "type": "date"
+        }
+      ],
+      "card": {
+        "title": "name",
+        "subtitle": "price",
+        "subtitleFormat": "currency",
+        "emptySubtitle": "Consultar",
+        "flags": {
+          "hidden": "hidden"
+        },
+        "dates": [
+          "publishedAt",
+          "expiresAt"
+        ]
+      },
+      "filter": {
+        "field": "hidden",
+        "equals": false
+      },
+      "lifetime": "temporal",
+      "temporal": {
+        "startField": "publishedAt",
+        "endField": "expiresAt",
+        "durationMonths": {
+          "default": 6
+        },
+        "warningDays": {
+          "default": 14
+        },
+        "minDays": 7,
+        "extend": {
+          "options": [
+            1,
+            3,
+            6,
+            12
+          ],
+          "max": 36,
+          "via": "draft"
+        }
+      }
+    },
+    {
+      "slug": "ocultos",
+      "title": "🙈 Ocultos ({count})",
+      "type": "view",
+      "of": "productos",
+      "filter": {
+        "field": "hidden",
+        "equals": true
+      },
+      "quickActions": [
+        {
+          "label": "Mostrar",
+          "set": {
+            "hidden": false
+          }
+        }
+      ]
+    },
+    {
+      "slug": "por-vencer",
+      "title": "⏳ Por vencer ({count})",
+      "type": "view",
+      "of": "productos",
+      "filter": {
+        "temporal": "expiring"
+      }
+    },
+    {
+      "slug": "vencidos",
+      "title": "⌛ Vencidos ({count})",
+      "type": "view",
+      "of": "productos",
+      "filter": {
+        "temporal": "expired"
+      }
+    },
+    {
+      "slug": "info",
+      "title": "ℹ️ Información",
+      "type": "single",
+      "group": "Sitio",
+      "rootKey": "website",
+      "fields": [
+        {
+          "name": "name",
+          "label": "Nombre del sitio",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "slug": "categorias",
+      "title": "🏷️ Categorías",
+      "type": "category_tree",
+      "group": "Sitio",
+      "treeKey": "categories",
+      "filtersKey": "filters"
+    },
+    {
+      "slug": "sucursales",
+      "title": "📍 Sucursales ({count})",
+      "type": "object_list",
+      "rootKey": "branches",
+      "itemLabel": "sucursal",
+      "fields": [
+        {
+          "name": "name",
+          "label": "Nombre",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "slug": "notas",
+      "title": "📝 Notas",
+      "type": "extension",
+      "group": "Sitio",
+      "extension": "notas",
+      "options": {
+        "greeting": "Hola desde una extensión"
+      }
+    }
+  ]
+}

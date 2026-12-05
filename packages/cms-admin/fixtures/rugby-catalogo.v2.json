@@ -1,0 +1,326 @@
+{
+  "$schema": "https://raw.githubusercontent.com/GammaStudioDevelop/cms-worker/main/packages/cms-admin/schema/gammacms.config.schema.json",
+  "version": 2,
+  "site": {
+    "id": "rugby-catalogo",
+    "name": "Rugby Catalogo",
+    "adminTitle": "Panel de administración",
+    "homeUrl": "/",
+    "locale": "es-AR",
+    "currency": "ARS",
+    "timeZone": "America/Argentina/Buenos_Aires",
+    "apiBase": "/api/admin",
+    "basePath": "/admin/cms",
+    "imagePrefix": "/images/",
+    "imageUrls": "absolute",
+    "unsavedWarning": false,
+    "labels": {},
+    "legacyDraftKeys": []
+  },
+  "theme": {
+    "colors": {},
+    "text": {},
+    "fonts": {}
+  },
+  "images": {
+    "optimizeImages": {
+      "enabled": true,
+      "maxSize": 1600,
+      "heroMaxSize": 1920,
+      "webpQuality": 80,
+      "formats": [
+        "webp"
+      ],
+      "heroFormats": [
+        "webp",
+        "avif"
+      ],
+      "avifQuality": 55
+    },
+    "variants": [],
+    "removeBackground": false
+  },
+  "capabilities": {
+    "storage": "auto",
+    "itemEndpoint": false,
+    "temporalEndpoints": false
+  },
+  "tabs": [
+    {
+      "slug": "products",
+      "title": "Catálogo de Productos",
+      "description": "Administra los productos del catálogo de la tienda",
+      "icon": "shirt",
+      "type": "collection",
+      "lifetime": "permanent",
+      "collection": "products",
+      "listKey": "products",
+      "idStrategy": "uuid",
+      "entryLabel": "Nuevo producto",
+      "searchFields": [
+        "name",
+        "codigo",
+        "category"
+      ],
+      "card": {
+        "title": "name",
+        "subtitle": "price",
+        "subtitleFormat": "currency",
+        "emptySubtitle": "Consultar",
+        "image": "images",
+        "chips": "category",
+        "flags": {
+          "hidden": "hidden"
+        }
+      },
+      "filters": {
+        "category": false,
+        "featured": false,
+        "sort": false
+      },
+      "filter": {
+        "field": "hidden",
+        "equals": false
+      },
+      "duplicate": {
+        "suffix": " (Copia)",
+        "reset": {},
+        "omitFields": []
+      },
+      "newEntryPosition": "start",
+      "fields": [
+        {
+          "name": "name",
+          "label": "Nombre del Producto",
+          "type": "string",
+          "required": true,
+          "placeholder": "Ej: Camiseta Argentina Alternativa"
+        },
+        {
+          "name": "codigo",
+          "label": "Código del proveedor",
+          "type": "string",
+          "hint": "Código del proveedor (proveedor).",
+          "placeholder": "Ej: 1002"
+        },
+        {
+          "name": "price",
+          "label": "Precio ($ ARS)",
+          "type": "number",
+          "required": true,
+          "step": 100,
+          "min": 0,
+          "integer": false
+        },
+        {
+          "name": "category",
+          "label": "Categorías / Filtros",
+          "type": "tags",
+          "optionsSource": "data.filters",
+          "options": [
+            "Indumentaria Importada",
+            "Camisetas",
+            "Indumentaria de hockey",
+            "Shorts",
+            "Musculosas",
+            "Remeras deportivas",
+            "Chombas",
+            "Remeras Urbanas",
+            "Buzos",
+            "Pelotas",
+            "Camperas",
+            "Medias",
+            "Ropa térmica"
+          ]
+        },
+        {
+          "name": "talles",
+          "label": "Gestión de Talles y Stock",
+          "type": "variants",
+          "hint": "Tocá el botón de cada talle para cambiar su estado: Agotado → En stock → Entrega inmediata (stock en la ciudad).",
+          "immediate": true,
+          "defaultVariants": [
+            "S",
+            "M",
+            "L"
+          ]
+        },
+        {
+          "name": "carousel",
+          "label": "Destacado en Portada",
+          "type": "boolean",
+          "default": false
+        },
+        {
+          "name": "hidden",
+          "label": "Ocultar Producto",
+          "type": "boolean",
+          "default": false
+        },
+        {
+          "name": "description",
+          "label": "Descripción Detallada",
+          "type": "textarea",
+          "rows": 4,
+          "placeholder": "Descripción del producto, materiales, cuidados y detalles..."
+        },
+        {
+          "name": "images",
+          "label": "Galería de Fotos (URLs)",
+          "type": "image_list",
+          "hint": "URLs de las fotos del producto"
+        }
+      ]
+    },
+    {
+      "slug": "hiddenProducts",
+      "title": "Productos Ocultos",
+      "description": "Productos ocultos del sitio. Desmarcá \"Ocultar Producto\" para volver a publicarlos en el catálogo.",
+      "icon": "eye-off",
+      "type": "view",
+      "lifetime": "permanent",
+      "of": "products",
+      "filter": {
+        "field": "hidden",
+        "equals": true
+      },
+      "quickActions": []
+    },
+    {
+      "slug": "website",
+      "title": "Información General",
+      "description": "Datos de contacto, redes sociales y textos del sitio",
+      "icon": "settings",
+      "type": "single",
+      "lifetime": "permanent",
+      "rootKey": "website",
+      "fields": [
+        {
+          "name": "name",
+          "label": "Nombre de la Tienda",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "telephone",
+          "label": "Teléfono WhatsApp",
+          "type": "string",
+          "placeholder": "+5491100000000"
+        },
+        {
+          "name": "email",
+          "label": "Correo Electrónico",
+          "type": "string",
+          "placeholder": "contacto@ejemplo.com"
+        },
+        {
+          "name": "carouselName",
+          "label": "Título de Sección Destacados",
+          "type": "string",
+          "placeholder": "Destacados"
+        },
+        {
+          "name": "heroDescription",
+          "label": "Descripción Principal (Hero)",
+          "type": "textarea",
+          "rows": 3
+        },
+        {
+          "name": "heroImg",
+          "label": "Imagen Portada Hero",
+          "type": "image",
+          "placeholder": "https://... o sube a Cloudflare R2",
+          "hint": "Foto principal del Hero de bienvenida. Puedes subir un archivo directo a Cloudflare R2 o elegir una existente en el bucket.",
+          "preset": "hero",
+          "uploadPrefix": "hero"
+        },
+        {
+          "name": "carouselText",
+          "label": "Frases del Banner Carrusel",
+          "type": "tags"
+        },
+        {
+          "name": "instagram",
+          "label": "Enlace Instagram",
+          "type": "string"
+        },
+        {
+          "name": "facebook",
+          "label": "Enlace Facebook",
+          "type": "string"
+        },
+        {
+          "name": "tiktok",
+          "label": "Enlace TikTok",
+          "type": "string",
+          "hint": "Escribe - para ocultar el ícono"
+        },
+        {
+          "name": "x",
+          "label": "Enlace X / Twitter",
+          "type": "string",
+          "hint": "Escribe - para ocultar el ícono"
+        }
+      ]
+    },
+    {
+      "slug": "taxonomies",
+      "title": "Filtros y Categorías",
+      "description": "Listas de categorías y filtros para el catálogo",
+      "icon": "tags",
+      "type": "single",
+      "lifetime": "permanent",
+      "fields": [
+        {
+          "name": "filters",
+          "label": "Filtros Principales",
+          "type": "tags"
+        }
+      ]
+    },
+    {
+      "slug": "reviews",
+      "title": "Opiniones de Clientes",
+      "description": "Testimonios y valoraciones",
+      "icon": "star",
+      "type": "object_list",
+      "lifetime": "permanent",
+      "rootKey": "reviews",
+      "itemLabel": "ítem",
+      "displayField": "name",
+      "newEntryPosition": "start",
+      "onDelete": "keep",
+      "fields": [
+        {
+          "name": "name",
+          "label": "Nombre del Cliente",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "rating",
+          "label": "Calificación (1 a 5)",
+          "type": "number",
+          "min": 1,
+          "max": 5,
+          "step": 1,
+          "default": 5,
+          "integer": true
+        },
+        {
+          "name": "comment",
+          "label": "Comentario / Testimonio",
+          "type": "textarea",
+          "rows": 3,
+          "required": true
+        },
+        {
+          "name": "date",
+          "label": "Fecha",
+          "type": "string",
+          "placeholder": "Ej: Marzo 2026"
+        }
+      ]
+    }
+  ]
+}

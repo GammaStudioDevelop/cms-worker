@@ -1,0 +1,30 @@
+---
+/**
+ * Placeholder de vista por tipo de pestaña. CmsPage lo usa hasta que cada paso entrega su componente
+ * (CmsCollectionGrid, CmsObjectList, CmsSingleForm, CmsCategoryTree, CmsTemporalList, CmsExtensionHost)
+ * y lo cambia en el mapa `viewComponents`. boot.ts lo quita al montar la vista registrada.
+ */
+import type { TabConfig } from '../../config/types.ts';
+
+interface Props {
+  tab: TabConfig;
+}
+const { tab } = Astro.props;
+const names: Record<TabConfig['type'], string> = {
+  collection: 'colección de entradas',
+  single: 'formulario único',
+  object_list: 'lista de objetos',
+  category_tree: 'árbol de categorías',
+  view: 'vista filtrada',
+  extension: 'extensión del sitio',
+};
+---
+
+<div
+  data-cms-placeholder={tab.type}
+  class="p-10 text-center flex flex-col items-center gap-2 rounded-3xl bg-cms-surface/50 border border-dashed border-cms-border"
+>
+  <p class="text-xs font-semibold uppercase tracking-wider text-cms-accent">{tab.type}</p>
+  <p class="text-sm text-cms-main">Vista pendiente: {names[tab.type]}</p>
+  <p class="text-xs text-cms-muted max-w-sm">Esta pestaña se dibuja con la vista registrada para «{tab.type}» (registerView en client/api.ts).</p>
+</div>

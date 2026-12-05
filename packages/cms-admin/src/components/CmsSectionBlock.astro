@@ -1,0 +1,23 @@
+---
+/**
+ * Bloque titulado de una pestaña `single` con varias secciones. El cuerpo (`data-section-body`) es donde
+ * la vista monta cada sección; por defecto trae lo que se le pase por el slot (placeholder).
+ */
+interface Props {
+  title: string;
+  description?: string;
+  /** Posición dentro de `tab.sections` (la vista busca `[data-section-body="<index>"]`). */
+  index: number;
+}
+const { title, description, index } = Astro.props;
+---
+
+<section id={`cms-section-${index}`} class="flex flex-col gap-3 scroll-mt-4">
+  <div class="flex flex-col gap-1">
+    <h3 data-cms-heading class="text-sm font-cms-display text-cms-main tracking-tight">{title}</h3>
+    {description && <p class="text-xs text-cms-muted leading-relaxed">{description}</p>}
+  </div>
+  <div data-section-body={index}>
+    <slot />
+  </div>
+</section>

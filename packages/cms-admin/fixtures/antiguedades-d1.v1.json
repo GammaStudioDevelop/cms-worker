@@ -1,0 +1,315 @@
+{
+  "$schema": "https://example.com/schemas/cms-config.json",
+  "site": {
+    "name": "Tienda Antiguedades",
+    "version": "1.0.0",
+    "description": "Configuración del CMS (fixture anonimizado: antiguedades-d1)"
+  },
+  "collections": [
+    {
+      "name": "products",
+      "label": "Catálogo",
+      "description": "Administra los objetos en venta de la tienda",
+      "icon": "box",
+      "file": "src/data/products.json",
+      "type": "collection",
+      "listKey": "products",
+      "identifier": "id",
+      "displayField": "name",
+      "secondaryDisplayField": "price",
+      "badgeField": "category",
+      "fields": [
+        {
+          "name": "name",
+          "label": "Título del Objeto",
+          "type": "string",
+          "required": true,
+          "placeholder": "Ej: Sillón Chesterfield de Cuero Vintage"
+        },
+        {
+          "name": "price",
+          "label": "Precio ($ ARS)",
+          "type": "float",
+          "required": true,
+          "step": 500,
+          "min": 0
+        },
+        {
+          "name": "category",
+          "label": "Categorías",
+          "type": "tags",
+          "optionsSource": "data.filters",
+          "options": [
+            "Hogar",
+            "Decoración",
+            "Cocina",
+            "Biblioteca - Librería",
+            "Antigüedades",
+            "Herramientas",
+            "Deporte",
+            "Entretenimiento y Hobbies",
+            "Bebés y Niños",
+            "Artículos de Salud y Estética",
+            "Bolsos Valijas y Mochilas",
+            "Comercios y Negocios",
+            "Cosas Varias"
+          ]
+        },
+        {
+          "name": "stock",
+          "label": "Disponible para Venta",
+          "type": "boolean",
+          "default": true
+        },
+        {
+          "name": "carousel",
+          "label": "Oferta en Portada",
+          "type": "select",
+          "hint": "Ubica el producto en el carrusel de ofertas. El % mostrado se configura en Promociones y Descuentos.",
+          "options": [
+            {
+              "value": "",
+              "label": "Sin oferta"
+            },
+            {
+              "value": "60",
+              "label": "Oferta alta ({promoHigh}% OFF)"
+            },
+            {
+              "value": "30",
+              "label": "Oferta baja ({promoLow}% OFF)"
+            }
+          ]
+        },
+        {
+          "name": "priority",
+          "label": "Priorizar en Catálogo y Búsquedas",
+          "type": "boolean",
+          "default": false,
+          "hint": "Los productos priorizados aparecen primero al entrar al catálogo, en cada categoría y en los resultados de búsqueda. Entre ellos se ordenan por fecha de publicación."
+        },
+        {
+          "name": "hidden",
+          "label": "Ocultar Producto",
+          "type": "boolean",
+          "default": false
+        },
+        {
+          "name": "publishedAt",
+          "label": "Fecha de publicación",
+          "type": "date",
+          "default": "today",
+          "hint": "Ordena el catálogo (más reciente primero). El producto pasa a la papelera cuando se cumplen los meses configurados en \"Vencimiento de Productos\" desde esta fecha."
+        },
+        {
+          "name": "expiresAt",
+          "label": "Vence el",
+          "type": "date",
+          "minDays": 7,
+          "hint": "Se calcula solo (fecha de publicación + meses configurados + extensiones). Cambialo solo para corregirlo, por ejemplo si se extendió con meses de más o de menos. Mínimo una semana desde hoy."
+        },
+        {
+          "name": "description",
+          "label": "Descripción y Estado",
+          "type": "textarea",
+          "rows": 4,
+          "placeholder": "Detalles del objeto, procedencia, medidas y estado..."
+        },
+        {
+          "name": "images",
+          "label": "Galería de Fotos (URLs)",
+          "type": "image_list",
+          "hint": "La primera foto es la portada del producto."
+        }
+      ]
+    },
+    {
+      "name": "website",
+      "label": "Información General",
+      "description": "Datos de contacto, dueños, formas de pago y textos",
+      "icon": "settings",
+      "file": "src/data/data.json",
+      "type": "single",
+      "rootKey": "website",
+      "fields": [
+        {
+          "name": "name",
+          "label": "Nombre de la Tienda",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "owners.primary.phone",
+          "label": "Teléfono Compras (Titular A)",
+          "type": "phone",
+          "placeholder": "1100000000",
+          "formattedName": "owners.primary.phoneFormatted",
+          "syncTo": [
+            "telephone"
+          ],
+          "fallbackName": "telephone"
+        },
+        {
+          "name": "owners.secondary.phone",
+          "label": "Teléfono Ventas y Tasaciones (Titular B)",
+          "type": "phone",
+          "placeholder": "1100000001",
+          "formattedName": "owners.secondary.phoneFormatted"
+        },
+        {
+          "name": "email",
+          "label": "Correo Electrónico",
+          "type": "string",
+          "placeholder": "contacto@ejemplo.com"
+        },
+        {
+          "name": "address",
+          "label": "Ubicación / Ciudad",
+          "type": "string",
+          "placeholder": "Ciudad, Provincia"
+        },
+        {
+          "name": "legal.holder",
+          "label": "Titular (Términos y Condiciones)",
+          "type": "string",
+          "placeholder": "Nombre y apellido",
+          "default": "Nombre Apellido"
+        },
+        {
+          "name": "legal.cuit",
+          "label": "CUIT del Titular",
+          "type": "string",
+          "placeholder": "20-12345678-9",
+          "default": "20-12345678-9"
+        },
+        {
+          "name": "legal.address",
+          "label": "Domicilio Legal",
+          "type": "string",
+          "placeholder": "Calle 1234, Ciudad, Provincia de Buenos Aires, Argentina",
+          "default": "Calle 1234, Ciudad, Provincia, Argentina"
+        },
+        {
+          "name": "carouselName",
+          "label": "Título de Sección Destacados",
+          "type": "string",
+          "placeholder": "OBJETOS DESTACADOS"
+        },
+        {
+          "name": "heroDescription",
+          "label": "Descripción Principal (Hero)",
+          "type": "textarea",
+          "rows": 3
+        },
+        {
+          "name": "heroImg",
+          "label": "Imagen Portada Hero",
+          "type": "image",
+          "avifName": "heroImgAvif"
+        },
+        {
+          "name": "carouselText",
+          "label": "Frases del Banner Carrusel",
+          "type": "tags"
+        },
+        {
+          "name": "instagram",
+          "label": "Enlace Instagram",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "name": "taxonomies",
+      "label": "Categorías",
+      "description": "Árbol de categorías de objetos",
+      "icon": "tags",
+      "file": "src/data/data.json",
+      "type": "multi_root",
+      "fields": [
+        {
+          "name": "categoryTree",
+          "label": "Categorías de Objetos",
+          "type": "category_tree"
+        }
+      ]
+    },
+    {
+      "name": "promotions",
+      "label": "Promociones y Descuentos",
+      "description": "Configura los dos niveles de descuento que aparecen en la portada y el buscador",
+      "icon": "tag",
+      "file": "src/data/data.json",
+      "type": "single",
+      "rootKey": "promotions",
+      "fields": [
+        {
+          "name": "promoHigh",
+          "label": "Descuento Alto (%)",
+          "type": "integer",
+          "required": true,
+          "min": 1,
+          "max": 99,
+          "step": 1,
+          "hint": "Porcentaje de la oferta alta (ej: 50 para 50% OFF). Se aplica a los productos con \"Oferta alta\" en Oferta en Portada."
+        },
+        {
+          "name": "promoLow",
+          "label": "Descuento Bajo (%)",
+          "type": "integer",
+          "required": true,
+          "min": 1,
+          "max": 99,
+          "step": 1,
+          "hint": "Porcentaje de la oferta baja (ej: 25 para 25% OFF). Se aplica a los productos con \"Oferta baja\" en Oferta en Portada."
+        }
+      ]
+    },
+    {
+      "name": "lifecycle",
+      "label": "Vencimiento de Productos",
+      "description": "Cuánto tiempo permanece publicado un producto antes de pasar a la papelera",
+      "icon": "settings",
+      "file": "src/data/data.json",
+      "type": "single",
+      "rootKey": "lifecycle",
+      "fields": [
+        {
+          "name": "expirationMonths",
+          "label": "Duración de cada producto (meses)",
+          "type": "integer",
+          "required": true,
+          "min": 1,
+          "max": 36,
+          "step": 1,
+          "default": 3,
+          "hint": "Se cuenta desde la fecha de publicación. Una semana antes el producto aparece en \"Productos por desaparecer\". Si reducís este valor, los productos que queden vencidos o a menos de una semana reciben una semana extra antes de ir a la papelera."
+        }
+      ]
+    },
+    {
+      "name": "hidden",
+      "label": "Productos ocultos ({count})",
+      "description": "Productos ocultos de la tienda: no aparecen en el catálogo público",
+      "icon": "eye-off",
+      "type": "hidden_products",
+      "listKey": "products"
+    },
+    {
+      "name": "expiring",
+      "label": "Productos por desaparecer ({count})",
+      "description": "Productos que pasan a la papelera en los próximos 7 días",
+      "icon": "clock",
+      "type": "lifecycle",
+      "view": "expiring"
+    },
+    {
+      "name": "trash",
+      "label": "Papelera ({count})",
+      "description": "Productos eliminados o vencidos; se borran definitivamente a los 30 días",
+      "icon": "trash",
+      "type": "lifecycle",
+      "view": "trash"
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+---
+import { cmsStaticPaths, resolveTab } from '@gammastudio/cms-worker/admin';
+import CmsPage from '@gammastudio/cms-worker/admin/components/CmsPage.astro';
+import config from '../../../../gammacms.config.json';
+import extensions from '../../../cms/extensions';
+
+export const prerender = true;
+export const getStaticPaths = () => cmsStaticPaths(config);
+
+const tab = resolveTab(config, Astro.params.tab);
+if (!tab) return new Response(null, { status: 404 });
+---
+
+<CmsPage config={config} tab={tab} extensions={extensions} />

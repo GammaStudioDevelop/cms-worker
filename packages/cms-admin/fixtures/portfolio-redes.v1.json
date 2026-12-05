@@ -1,0 +1,223 @@
+{
+  "$schema": "https://example.com/schemas/cms-config.json",
+  "site": {
+    "name": "Estudio Portfolio",
+    "version": "1.0.0",
+    "description": "Configuración del CMS (fixture anonimizado: portfolio-redes)"
+  },
+  "collections": [
+    {
+      "name": "products",
+      "label": "Trabajos",
+      "description": "Cambios de páginas de Instagram, Facebook y otras redes",
+      "icon": "image",
+      "file": "src/data/products.json",
+      "type": "collection",
+      "listKey": "products",
+      "identifier": "id",
+      "displayField": "name",
+      "fields": [
+        {
+          "name": "name",
+          "label": "Título",
+          "type": "string",
+          "required": true,
+          "placeholder": "Ej: Rediseño del Instagram de Café Ejemplo"
+        },
+        {
+          "name": "images",
+          "label": "Imagen",
+          "type": "image_list",
+          "max": 1,
+          "hint": "Una sola imagen por trabajo"
+        }
+      ]
+    },
+    {
+      "name": "website",
+      "label": "Contacto y redes",
+      "description": "Datos de contacto, redes sociales y ubicación",
+      "icon": "settings",
+      "file": "src/data/data.json",
+      "type": "single",
+      "rootKey": "website",
+      "fields": [
+        {
+          "name": "name",
+          "label": "Nombre",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "slogan",
+          "label": "Slogan",
+          "type": "string"
+        },
+        {
+          "name": "whatsapp",
+          "label": "WhatsApp (solo números, con código de país)",
+          "type": "string",
+          "placeholder": "5491100000000",
+          "hint": "Si se completa, los botones de contacto abren WhatsApp en vez de Instagram"
+        },
+        {
+          "name": "telephone",
+          "label": "Teléfono (formato internacional)",
+          "type": "string",
+          "placeholder": "+5491100000000"
+        },
+        {
+          "name": "phoneDisplay",
+          "label": "Teléfono (como se muestra)",
+          "type": "string",
+          "placeholder": "11 0000-0000"
+        },
+        {
+          "name": "email",
+          "label": "Email",
+          "type": "string",
+          "placeholder": "contacto@ejemplo.com"
+        },
+        {
+          "name": "instagram",
+          "label": "Enlace de Instagram",
+          "type": "string"
+        },
+        {
+          "name": "instagramHandle",
+          "label": "Usuario de Instagram",
+          "type": "string",
+          "placeholder": "@usuario"
+        },
+        {
+          "name": "instagramDM",
+          "label": "Enlace a mensajes de Instagram",
+          "type": "string",
+          "placeholder": "https://ig.me/m/usuario"
+        },
+        {
+          "name": "facebook",
+          "label": "Enlace de Facebook",
+          "type": "string"
+        },
+        {
+          "name": "tiktok",
+          "label": "Enlace de TikTok",
+          "type": "string"
+        },
+        {
+          "name": "linkedin",
+          "label": "Enlace de LinkedIn",
+          "type": "string"
+        },
+        {
+          "name": "behance",
+          "label": "Enlace de Behance",
+          "type": "string"
+        },
+        {
+          "name": "streetAddress",
+          "label": "Dirección (si atienden en un local)",
+          "type": "string",
+          "placeholder": "Calle 1234"
+        },
+        {
+          "name": "ubication",
+          "label": "Enlace de Google Maps / Perfil de Empresa",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "name": "legal",
+      "label": "Datos legales",
+      "description": "Titular del sitio para términos, privacidad y footer",
+      "icon": "scale",
+      "file": "src/data/data.json",
+      "type": "single",
+      "rootKey": "legal",
+      "fields": [
+        {
+          "name": "razonSocial",
+          "label": "Razón social o nombre del titular",
+          "type": "string"
+        },
+        {
+          "name": "cuit",
+          "label": "CUIT",
+          "type": "string",
+          "placeholder": "20-12345678-9"
+        },
+        {
+          "name": "condicionIva",
+          "label": "Condición frente al IVA",
+          "type": "string",
+          "placeholder": "Responsable Monotributo"
+        },
+        {
+          "name": "domicilioLegal",
+          "label": "Domicilio legal",
+          "type": "string",
+          "placeholder": "Calle 1234, Ciudad, Provincia"
+        },
+        {
+          "name": "emailLegal",
+          "label": "Email para reclamos y arrepentimiento",
+          "type": "string",
+          "hint": "Si queda vacío se usa el email de contacto"
+        },
+        {
+          "name": "dataFiscalUrl",
+          "label": "Data Fiscal: enlace del QR de ARCA",
+          "type": "string"
+        },
+        {
+          "name": "dataFiscalImg",
+          "label": "Data Fiscal: imagen del QR de ARCA",
+          "type": "string"
+        },
+        {
+          "name": "lastUpdated",
+          "label": "Última actualización de los textos legales (AAAA-MM-DD)",
+          "type": "string",
+          "placeholder": "2026-11-23"
+        }
+      ]
+    },
+    {
+      "name": "reviews",
+      "label": "Reseñas",
+      "description": "Opiniones de clientes (se publican en los datos estructurados del sitio)",
+      "icon": "star",
+      "file": "src/data/data.json",
+      "type": "object_list",
+      "rootKey": "reviews",
+      "identifier": "id",
+      "displayField": "author",
+      "fields": [
+        {
+          "name": "author",
+          "label": "Nombre del cliente",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "rating",
+          "label": "Calificación (1 a 5)",
+          "type": "int",
+          "min": 1,
+          "max": 5,
+          "step": 1,
+          "default": 5
+        },
+        {
+          "name": "text",
+          "label": "Reseña",
+          "type": "textarea",
+          "rows": 3,
+          "required": true
+        }
+      ]
+    }
+  ]
+}

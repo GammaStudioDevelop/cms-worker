@@ -1,0 +1,50 @@
+---
+/**
+ * Tarjeta de una entrada en la grilla (`collection` y `view`). Va en un <template>: `views/collection.ts` la
+ * clona por ítem y completa los `data-slot` con textContent (nunca HTML). Los `data-action` son los botones.
+ * Los avisos (categorías, "Sin stock", "Oculto") entran en `badges` (arriba a la izquierda); los badges con
+ * `position: "bottom"` (p. ej. ofertas) van en `badges-bottom`, abajo a la derecha. Las acciones rápidas de una
+ * `view` se agregan al principio de `actions`.
+ */
+---
+
+<template data-cms-tpl="card">
+  <article class="group relative flex flex-col justify-between rounded-2xl bg-cms-surface hover:bg-cms-surface/90 border border-cms-border hover:border-cms-accent/50 shadow-md hover:shadow-xl transition-all duration-200 overflow-hidden">
+    <div data-action="edit" role="button" tabindex="0" class="relative h-48 w-full bg-cms-tertiary overflow-hidden cursor-pointer flex items-center justify-center" title="Hacer clic para editar">
+      <img data-slot="image" alt="" loading="lazy" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
+      <span data-slot="no-image" class="text-xs text-cms-muted font-medium">Sin imagen</span>
+      <div class="absolute inset-0 bg-linear-to-t from-black/80 via-transparent to-transparent pointer-events-none"></div>
+      <div data-slot="badges" class="absolute top-3 left-3 flex flex-wrap gap-1.5 max-w-xs"></div>
+      <div class="absolute bottom-3 left-3 right-3 flex items-end justify-between gap-2">
+        <span data-slot="subtitle" class="min-w-0 text-sm font-cms-display text-white tracking-tight"></span>
+        <div data-slot="badges-bottom" class="ml-auto flex flex-wrap justify-end gap-1.5 shrink-0"></div>
+      </div>
+    </div>
+
+    <div class="p-4 flex flex-col flex-1 justify-between gap-3">
+      <div data-action="edit" role="button" tabindex="0" class="flex flex-col gap-1 cursor-pointer" title="Hacer clic para editar">
+        <h4 data-slot="title" class="text-xs font-cms-display text-cms-main group-hover:text-cms-accent transition-colors line-clamp-1 leading-snug"></h4>
+      </div>
+
+      <div class="pt-3 border-t border-cms-border flex items-center justify-between gap-2">
+        <span data-slot="dates" class="text-xs font-medium text-cms-muted"></span>
+
+        <div data-slot="actions" class="flex items-center gap-1.5 ml-auto">
+          <button type="button" data-action="duplicate" class="p-1.5 rounded-lg bg-cms-tertiary hover:bg-cms-surface text-cms-muted hover:text-cms-main transition-colors border border-cms-border cursor-pointer" title="Duplicar" aria-label="Duplicar">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+              <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+            </svg>
+          </button>
+          <button type="button" data-action="edit" class="flex items-center gap-1 px-3 py-1 rounded-xl bg-cms-accent/15 hover:bg-cms-accent text-cms-accent hover:text-white text-xs font-semibold transition-all cursor-pointer">
+            <span>Editar</span>
+            <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path d="M12 20h9"></path>
+              <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
+            </svg>
+          </button>
+        </div>
+      </div>
+    </div>
+  </article>
+</template>

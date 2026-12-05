@@ -1,0 +1,40 @@
+---
+/**
+ * Fila de una pestaña temporal (`view` con `filter.temporal`): imagen, título, estado de vigencia y el selector
+ * de meses para extender. Va en un <template>: `views/temporal.ts` la clona por ítem y completa los `data-slot`
+ * con textContent (nunca HTML). Los botones son `data-action="minus" | "plus" | "extend"`.
+ */
+---
+
+<template data-cms-tpl="temporal-row">
+  <article class="flex flex-col sm:flex-row sm:items-center gap-3 p-3 rounded-2xl bg-cms-surface border border-cms-border shadow-sm">
+    <div class="flex flex-1 min-w-0 items-center gap-3">
+      <div class="relative w-14 h-14 shrink-0 rounded-xl bg-cms-tertiary overflow-hidden flex items-center justify-center">
+        <img data-slot="image" alt="" loading="lazy" class="w-full h-full object-cover" />
+        <span data-slot="no-image" class="text-xs text-cms-muted">Sin foto</span>
+      </div>
+      <div class="flex flex-col flex-1 min-w-0 gap-0.5">
+        <span data-slot="title" class="text-sm font-cms-display text-cms-main truncate"></span>
+        <span data-slot="subtitle" class="text-xs text-cms-muted truncate"></span>
+        <p class="text-xs text-cms-muted">
+          <span data-slot="status-before"></span><strong data-slot="status-date" class="font-semibold"></strong><span data-slot="status-after"></span>
+        </p>
+      </div>
+    </div>
+
+    <div class="flex flex-col items-stretch sm:items-end gap-2 shrink-0">
+      <div data-slot="presets" class="flex flex-wrap gap-1 sm:justify-end"></div>
+      <div class="flex items-center gap-2">
+        <div class="flex items-center rounded-xl border border-cms-border bg-cms-tertiary overflow-hidden">
+          <button type="button" data-action="minus" aria-label="Un mes menos" class="px-2.5 py-1 text-sm text-cms-muted hover:text-cms-main hover:bg-cms-surface disabled:opacity-40 transition-colors cursor-pointer">−</button>
+          <input data-slot="months" type="text" inputmode="numeric" aria-label="Meses a extender" class="w-10 bg-transparent text-center text-xs font-semibold text-cms-main focus:outline-none" />
+          <button type="button" data-action="plus" aria-label="Un mes más" class="px-2.5 py-1 text-sm text-cms-muted hover:text-cms-main hover:bg-cms-surface disabled:opacity-40 transition-colors cursor-pointer">+</button>
+        </div>
+        <span data-slot="months-label" class="text-xs text-cms-muted">meses</span>
+        <button type="button" data-action="extend" class="px-3 py-1.5 rounded-xl bg-cms-accent/15 hover:bg-cms-accent text-cms-accent hover:text-white text-xs font-semibold transition-colors disabled:opacity-60 cursor-pointer">
+          Extender
+        </button>
+      </div>
+    </div>
+  </article>
+</template>

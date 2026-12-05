@@ -1,0 +1,12 @@
+{
+  "_source": "Forma de POST /api/admin/save que manda hoy el panel D1: src/layouts/LayoutCMS.astro persistStateNow() => JSON.stringify({ data: state.dataJson, products: state.productsJson, knownProducts: base.products, dataRev: base.dataRev, force }) (orden de claves incluido). Contrato: README raíz § Storage D1 y packages/cms-worker/test/contract/admin-d1.test.ts (SAVE_BODY). Caso: se cambió el precio de p1 y se borró p2.",
+  "payload": {
+    "data": { "website": { "name": "Tienda de Antigüedades" }, "promotions": { "promoHigh": 60, "promoLow": 30 }, "filters": ["Muebles"] },
+    "products": { "products": [
+      { "id": "p1", "name": "Silla Thonet", "price": 150, "category": "Muebles", "_rev": "r1" }
+    ] },
+    "knownProducts": { "p1": "r1", "p2": "r2" },
+    "dataRev": "drev-1",
+    "force": false
+  }
+}

@@ -1,6 +1,6 @@
 {
   "name": "cms-worker-monorepo",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "private": true,
   "license": "MIT",
   "type": "module",
@@ -8,14 +8,26 @@
   "main": "./packages/cms-worker/src/index.ts",
   "types": "./packages/cms-worker/src/index.ts",
   "exports": {
-    ".": "./packages/cms-worker/src/index.ts"
+    ".": "./packages/cms-worker/src/index.ts",
+    "./admin": "./packages/cms-admin/src/index.ts",
+    "./admin/components/*": "./packages/cms-admin/src/components/*",
+    "./admin/styles/cms.css": "./packages/cms-admin/styles/cms.css",
+    "./admin/schema/*": "./packages/cms-admin/schema/*"
   },
   "files": [
-    "packages/cms-worker/src"
+    "packages/cms-worker/src",
+    "packages/cms-admin/src",
+    "packages/cms-admin/styles",
+    "packages/cms-admin/schema"
   ],
+  "dependencies": {
+    "@jsquash/avif": "2.1.1",
+    "@jsquash/webp": "1.5.0"
+  },
   "packageManager": "pnpm@11.2.2",
   "scripts": {
     "typecheck": "pnpm --filter @gammastudio/cms-worker typecheck",
-    "test": "pnpm --filter @gammastudio/cms-worker test"
+    "test": "pnpm --filter @gammastudio/cms-worker test",
+    "build:playground": "pnpm --filter @gammastudio/cms-admin-playground build"
   }
 }

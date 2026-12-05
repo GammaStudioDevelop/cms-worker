@@ -1,0 +1,252 @@
+{
+  "$schema": "https://example.com/schemas/cms-config.json",
+  "site": {
+    "name": "Rugby Catalogo",
+    "version": "1.0.0",
+    "description": "Configuración del CMS (fixture anonimizado: rugby-catalogo)"
+  },
+  "collections": [
+    {
+      "name": "products",
+      "label": "Catálogo de Productos",
+      "description": "Administra los productos del catálogo de la tienda",
+      "icon": "shirt",
+      "file": "src/data/products.json",
+      "type": "collection",
+      "listKey": "products",
+      "identifier": "id",
+      "displayField": "name",
+      "secondaryDisplayField": "price",
+      "badgeField": "category",
+      "fields": [
+        {
+          "name": "name",
+          "label": "Nombre del Producto",
+          "type": "string",
+          "required": true,
+          "placeholder": "Ej: Camiseta Argentina Alternativa"
+        },
+        {
+          "name": "codigo",
+          "label": "Código del proveedor",
+          "type": "string",
+          "hint": "Código del proveedor (proveedor).",
+          "placeholder": "Ej: 1002"
+        },
+        {
+          "name": "price",
+          "label": "Precio ($ ARS)",
+          "type": "float",
+          "required": true,
+          "step": 100,
+          "min": 0
+        },
+        {
+          "name": "category",
+          "label": "Categorías / Filtros",
+          "type": "tags",
+          "optionsSource": "data.filters",
+          "options": [
+            "Indumentaria Importada",
+            "Camisetas",
+            "Indumentaria de hockey",
+            "Shorts",
+            "Musculosas",
+            "Remeras deportivas",
+            "Chombas",
+            "Remeras Urbanas",
+            "Buzos",
+            "Pelotas",
+            "Camperas",
+            "Medias",
+            "Ropa térmica"
+          ]
+        },
+        {
+          "name": "talles",
+          "label": "Gestión de Talles y Stock",
+          "type": "talles",
+          "hint": "Tocá el botón de cada talle para cambiar su estado: Agotado → En stock → Entrega inmediata (stock en la ciudad)."
+        },
+        {
+          "name": "carousel",
+          "label": "Destacado en Portada",
+          "type": "boolean",
+          "default": false
+        },
+        {
+          "name": "hidden",
+          "label": "Ocultar Producto",
+          "type": "boolean",
+          "default": false
+        },
+        {
+          "name": "description",
+          "label": "Descripción Detallada",
+          "type": "textarea",
+          "rows": 4,
+          "placeholder": "Descripción del producto, materiales, cuidados y detalles..."
+        },
+        {
+          "name": "images",
+          "label": "Galería de Fotos (URLs)",
+          "type": "image_list",
+          "hint": "URLs de las fotos del producto"
+        }
+      ],
+      "filter": {
+        "field": "hidden",
+        "equals": false
+      }
+    },
+    {
+      "name": "hiddenProducts",
+      "label": "Productos Ocultos",
+      "description": "Productos ocultos del sitio. Desmarcá \"Ocultar Producto\" para volver a publicarlos en el catálogo.",
+      "icon": "eye-off",
+      "file": "src/data/products.json",
+      "type": "collection",
+      "listKey": "products",
+      "identifier": "id",
+      "displayField": "name",
+      "secondaryDisplayField": "price",
+      "badgeField": "category",
+      "filter": {
+        "field": "hidden",
+        "equals": true
+      },
+      "fieldsFrom": "products"
+    },
+    {
+      "name": "website",
+      "label": "Información General",
+      "description": "Datos de contacto, redes sociales y textos del sitio",
+      "icon": "settings",
+      "file": "src/data/data.json",
+      "type": "single",
+      "rootKey": "website",
+      "fields": [
+        {
+          "name": "name",
+          "label": "Nombre de la Tienda",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "telephone",
+          "label": "Teléfono WhatsApp",
+          "type": "string",
+          "placeholder": "+5491100000000"
+        },
+        {
+          "name": "email",
+          "label": "Correo Electrónico",
+          "type": "string",
+          "placeholder": "contacto@ejemplo.com"
+        },
+        {
+          "name": "carouselName",
+          "label": "Título de Sección Destacados",
+          "type": "string",
+          "placeholder": "Destacados"
+        },
+        {
+          "name": "heroDescription",
+          "label": "Descripción Principal (Hero)",
+          "type": "textarea",
+          "rows": 3
+        },
+        {
+          "name": "heroImg",
+          "label": "Imagen Portada Hero",
+          "type": "image",
+          "placeholder": "https://... o sube a Cloudflare R2",
+          "hint": "Foto principal del Hero de bienvenida. Puedes subir un archivo directo a Cloudflare R2 o elegir una existente en el bucket."
+        },
+        {
+          "name": "carouselText",
+          "label": "Frases del Banner Carrusel",
+          "type": "tags"
+        },
+        {
+          "name": "instagram",
+          "label": "Enlace Instagram",
+          "type": "string"
+        },
+        {
+          "name": "facebook",
+          "label": "Enlace Facebook",
+          "type": "string"
+        },
+        {
+          "name": "tiktok",
+          "label": "Enlace TikTok",
+          "type": "string",
+          "hint": "Escribe - para ocultar el ícono"
+        },
+        {
+          "name": "x",
+          "label": "Enlace X / Twitter",
+          "type": "string",
+          "hint": "Escribe - para ocultar el ícono"
+        }
+      ]
+    },
+    {
+      "name": "taxonomies",
+      "label": "Filtros y Categorías",
+      "description": "Listas de categorías y filtros para el catálogo",
+      "icon": "tags",
+      "file": "src/data/data.json",
+      "type": "multi_root",
+      "fields": [
+        {
+          "name": "filters",
+          "label": "Filtros Principales",
+          "type": "tags"
+        }
+      ]
+    },
+    {
+      "name": "reviews",
+      "label": "Opiniones de Clientes",
+      "description": "Testimonios y valoraciones",
+      "icon": "star",
+      "file": "src/data/data.json",
+      "type": "object_list",
+      "rootKey": "reviews",
+      "identifier": "id",
+      "displayField": "name",
+      "fields": [
+        {
+          "name": "name",
+          "label": "Nombre del Cliente",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "rating",
+          "label": "Calificación (1 a 5)",
+          "type": "int",
+          "min": 1,
+          "max": 5,
+          "step": 1,
+          "default": 5
+        },
+        {
+          "name": "comment",
+          "label": "Comentario / Testimonio",
+          "type": "textarea",
+          "rows": 3,
+          "required": true
+        },
+        {
+          "name": "date",
+          "label": "Fecha",
+          "type": "string",
+          "placeholder": "Ej: Marzo 2026"
+        }
+      ]
+    }
+  ]
+}

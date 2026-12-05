@@ -1,0 +1,20 @@
+---
+/**
+ * Vista de las pestañas `view` con `filter.temporal` (activos, por vencer, vencidos): texto introductorio,
+ * la lista de filas y su plantilla (CmsTemporalRow). Las filas salen del borrador del navegador:
+ * `views/temporal.ts` las dibuja al montar y calcula el estado con `temporal.ts`.
+ */
+import type { TabConfig } from '../../config/types.ts';
+import CmsTemporalRow from './CmsTemporalRow.astro';
+
+interface Props {
+  tab: TabConfig;
+}
+const { tab } = Astro.props;
+---
+
+<div data-cms-view-body={tab.type} class="flex flex-col gap-4">
+  <p data-slot="intro" hidden class="text-xs text-cms-muted leading-relaxed max-w-3xl"></p>
+  <div data-cms-temporal-mount class="flex flex-col gap-3"></div>
+</div>
+<CmsTemporalRow />

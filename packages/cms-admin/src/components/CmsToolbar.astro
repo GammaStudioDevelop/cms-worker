@@ -1,0 +1,72 @@
+---
+/**
+ * Barra de la sección: título, buscador y botón "Nuevo". Siempre dibuja los nodos (ocultos si no aplican)
+ * para que la vista los muestre o conecte (`ctx.toolbar`): ids `cms-view-title`, `cms-search`,
+ * `cms-search-clear`, `cms-btn-add`.
+ */
+import CmsIcon from './CmsIcon.astro';
+
+interface Props {
+  title: string;
+  /** Nombre del ícono de la pestaña (se dibuja a la izquierda del título). */
+  icon?: string;
+  searchable: boolean;
+  searchPlaceholder?: string;
+  clearSearchLabel?: string;
+  addable: boolean;
+  addLabel?: string;
+}
+const { title, icon, searchable, searchPlaceholder = 'Buscar...', clearSearchLabel = 'Limpiar búsqueda', addable, addLabel = 'Nuevo' } = Astro.props;
+---
+
+<div class="p-3 sm:px-6 bg-cms-surface/50 border-b border-cms-border flex items-center justify-between gap-3 sm:gap-4 shrink-0">
+  <h2 id="cms-view-title" class="hidden sm:flex items-center gap-2 text-base sm:text-lg font-cms-display text-cms-main tracking-tight min-w-0 shrink-0">
+    {icon && <CmsIcon name={icon} class="w-5 h-5 shrink-0 text-cms-accent" />}
+    <span class="truncate">{title}</span>
+  </h2>
+
+  <div class="flex-1 flex items-center justify-end gap-2.5 sm:gap-3 min-w-0">
+    <div id="cms-search-wrap" class:list={['relative flex-1 min-w-0', { hidden: !searchable }]}>
+      <svg class="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-cms-muted pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <circle cx="11" cy="11" r="8"></circle>
+        <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+      </svg>
+      <!-- type="text" (no "search"): el navegador no suma su propia X a la de limpiar. -->
+      <input
+        type="text"
+        role="searchbox"
+        inputmode="search"
+        enterkeyhint="search"
+        autocomplete="off"
+        id="cms-search"
+        placeholder={searchPlaceholder}
+        aria-label={searchPlaceholder}
+        class="w-full bg-cms-surface border border-cms-border rounded-xl pl-10 pr-9 py-2 text-xs text-cms-main placeholder:text-cms-muted focus:outline-none focus:border-cms-accent focus:ring-1 focus:ring-cms-accent/30 transition-colors"
+      />
+      <button
+        type="button"
+        id="cms-search-clear"
+        class="hidden absolute right-3 top-1/2 -translate-y-1/2 text-cms-muted hover:text-cms-main text-xs p-1 cursor-pointer"
+        title={clearSearchLabel}
+        aria-label={clearSearchLabel}
+      >
+        ✕
+      </button>
+    </div>
+
+    <button
+      type="button"
+      id="cms-btn-add"
+      class:list={[
+        'shrink-0 items-center gap-1.5 px-4 py-2 rounded-xl bg-cms-accent/15 hover:bg-cms-accent/25 text-cms-accent border border-cms-accent/40 text-xs font-semibold transition active:scale-95 shadow-sm cursor-pointer',
+        addable ? 'flex' : 'hidden',
+      ]}
+    >
+      <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+        <line x1="12" y1="5" x2="12" y2="19"></line>
+        <line x1="5" y1="12" x2="19" y2="12"></line>
+      </svg>
+      <span id="cms-add-label">{addLabel}</span>
+    </button>
+  </div>
+</div>

@@ -4,7 +4,7 @@ Librería para armar el backend de un CMS liviano sobre **Cloudflare Workers**: 
 
 Qué resuelve: login con Access (validación del JWT), CSRF, lectura/escritura de `data.json` y `products.json` con control de concurrencia, subida validada de imágenes (optimizadas en el panel, en el navegador), servido de imágenes, deploy hook, redirección canónica e IndexNow opcional.
 
-## Estado (v0.3.0)
+## Estado (v0.5.0)
 
 | Pieza | Estado |
 | --- | --- |
@@ -16,6 +16,7 @@ Qué resuelve: login con Access (validación del JWT), CSRF, lectura/escritura d
 | IndexNow (cron + archivo de clave) | Listo |
 | Rutas propias del sitio (`routes`) | Listo |
 | Almacenamiento **D1** (`storage: { kind: 'd1' }`, con mappers del sitio) | Listo (v0.4.0) |
+| Panel de administración compartido (`@gammastudio/cms-worker/admin`, configurado con `gammacms.config.json`) | Listo (v0.5.0). Ver [packages/cms-admin/README.md](packages/cms-admin/README.md) |
 | `modules.catalogApi`, `modules.lifecycle` | **No implementados todavía.** Se aceptan en la config pero no hacen nada |
 
 ## Requisitos
@@ -47,7 +48,7 @@ pnpm add "@gammastudio/cms-worker@github:GammaStudioDevelop/cms-worker#v0.3.0"
 Notas:
 
 - El paquete exporta **TypeScript fuente** (`src/index.ts`). No hay build previo: lo bundlea wrangler (esbuild) al desplegar.
-- **Imágenes:** el Worker no recodifica. El panel optimiza en el navegador (WebP, y además AVIF para el Hero) y sube el resultado; el servidor solo valida (magic bytes, tamaño), elige extensión y `Content-Type`, y guarda sin pisar. La librería no tiene dependencias de runtime, así que el bundle queda chico.
+- **Imágenes:** el Worker no recodifica. El panel optimiza en el navegador (WebP, y además AVIF para el Hero) y sube el resultado; el servidor solo valida (magic bytes, tamaño), elige extensión y `Content-Type`, y guarda sin pisar. El Worker no tiene dependencias de runtime, así que el bundle queda chico (las de jSquash son del panel y corren en el navegador).
 - Para desarrollar la librería en paralelo al sitio, cloná este repo al lado y usá un enlace local:
 
   ```json

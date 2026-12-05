@@ -1,0 +1,17 @@
+---
+/**
+ * Contenedor de la pestaña `category_tree`. El árbol (alta, renombre, borrado, mover, filtros principales)
+ * lo dibuja en el navegador la vista registrada (client/views/categoryTree.ts); acá solo va un aviso de
+ * carga que la vista reemplaza al montarse.
+ */
+import type { TabConfig } from '../../config/types.ts';
+
+interface Props {
+  tab: TabConfig;
+}
+const { tab } = Astro.props;
+---
+
+<div data-cms-category-tree-ssr={tab.slug} data-cms-placeholder="category_tree" class="p-6 rounded-2xl border border-dashed border-cms-border text-center text-xs text-cms-muted">
+  Cargando categorías...
+</div>

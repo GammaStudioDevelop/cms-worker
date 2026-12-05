@@ -1,0 +1,469 @@
+{
+  "$schema": "https://example.com/schemas/cms-config.json",
+  "site": {
+    "name": "Tienda Suplementos",
+    "version": "1.0.0",
+    "description": "Configuración del CMS (fixture anonimizado: suplementos)"
+  },
+  "collections": [
+    {
+      "name": "products",
+      "label": "Catálogo de Suplementos",
+      "description": "Proteínas, creatinas, pre-entrenos, aminoácidos y accesorios publicados en la tienda",
+      "icon": "bolt",
+      "file": "src/data/products.json",
+      "type": "collection",
+      "listKey": "products",
+      "identifier": "id",
+      "displayField": "name",
+      "fields": [
+        {
+          "name": "name",
+          "label": "Nombre del producto",
+          "type": "string",
+          "required": true,
+          "placeholder": "Ej: Proteína 2lbs – Marca A"
+        },
+        {
+          "name": "type",
+          "label": "Tipo de suplemento",
+          "type": "select",
+          "required": true,
+          "default": "Creatina",
+          "options": [
+            "Creatina",
+            "Proteína",
+            "Alimentos",
+            "Aminoácidos",
+            "Barras",
+            "Carbohidratos",
+            "Colágeno",
+            "Ganadores de peso",
+            "Geles e isotónicas",
+            "Minerales",
+            "Omega 3",
+            "Otros",
+            "Pre entreno",
+            "Quemadores",
+            "Shakers",
+            "Vitaminas",
+            "Vitaminas y otros"
+          ]
+        },
+        {
+          "name": "price",
+          "label": "Precio original ($ ARS)",
+          "type": "float",
+          "required": true,
+          "step": 100,
+          "min": 0,
+          "hint": "Precio de venta sin descuento, en pesos argentinos. Se actualiza con la planilla (pnpm import:productos)."
+        },
+        {
+          "name": "discount",
+          "label": "Descuento (%)",
+          "type": "int",
+          "min": 0,
+          "max": 90,
+          "step": 1,
+          "unit": "%",
+          "placeholder": "Ej: 15",
+          "hint": "Dejalo vacío o en 0 si no tiene descuento. La web muestra el precio original tachado y calcula el precio final sola."
+        },
+        {
+          "name": "brand",
+          "label": "Marca",
+          "type": "string",
+          "suggestionsSource": "data.brands",
+          "placeholder": "Ej: Marca A, Marca B, Marca C..."
+        },
+        {
+          "name": "presentation",
+          "label": "Presentación / Peso",
+          "type": "string",
+          "placeholder": "Ej: 1 kg (33 servicios), 300 g, 90 cápsulas..."
+        },
+        {
+          "name": "flavor",
+          "label": "Sabor / Variedad",
+          "type": "string",
+          "placeholder": "Ej: Vainilla, Chocolate, Neutro..."
+        },
+        {
+          "name": "servings",
+          "label": "Tomas / Servicios",
+          "type": "string",
+          "placeholder": "Ej: 30 tomas, 60 servicios..."
+        },
+        {
+          "name": "goal",
+          "label": "Objetivo principal",
+          "type": "string",
+          "placeholder": "Ej: Aumento de masa muscular, Fuerza, Definición..."
+        },
+        {
+          "name": "category",
+          "label": "Categorías / Filtros",
+          "type": "tags",
+          "required": true,
+          "optionsSource": "data.filters",
+          "selectLabel": "Categorías existentes:",
+          "chipsLabel": "Categorías asignadas al producto:",
+          "emptyLabel": "Sin categorías asignadas"
+        },
+        {
+          "name": "stock",
+          "label": "Disponible (en stock)",
+          "type": "boolean",
+          "default": true
+        },
+        {
+          "name": "carousel",
+          "label": "Destacado en la portada",
+          "type": "boolean",
+          "default": false
+        },
+        {
+          "name": "hidden",
+          "label": "Ocultar de la tienda",
+          "type": "boolean",
+          "default": false
+        },
+        {
+          "name": "description",
+          "label": "Descripción detallada",
+          "type": "textarea",
+          "rows": 5,
+          "placeholder": "Información nutricional, modo de uso, beneficios, ingredientes..."
+        },
+        {
+          "name": "images",
+          "label": "Galería de fotos",
+          "type": "image_list",
+          "required": true
+        }
+      ]
+    },
+    {
+      "name": "website",
+      "label": "Información General",
+      "description": "Datos de contacto, WhatsApp y redes sociales",
+      "icon": "settings",
+      "file": "src/data/data.json",
+      "type": "single",
+      "rootKey": "website",
+      "fields": [
+        {
+          "name": "name",
+          "label": "Nombre de la tienda",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "telephone",
+          "label": "Teléfono WhatsApp para pedidos",
+          "type": "string",
+          "required": true,
+          "placeholder": "+5491100000000",
+          "hint": "Con código de país (+54) y área, sin espacios ni guiones."
+        },
+        {
+          "name": "email",
+          "label": "Correo electrónico",
+          "type": "string"
+        },
+        {
+          "name": "ubication",
+          "label": "Perfil de Google Business (opcional)",
+          "type": "string",
+          "hint": "Pegá el enlace de tu ficha de Google cuando la tengas. Dejá un guion (-) si no hay. No se muestra ninguna dirección: trabajan por zona."
+        },
+        {
+          "name": "legalName",
+          "label": "Titular / Razón social (legal)",
+          "type": "string",
+          "placeholder": "Ej: Juan Pérez o Empresa S.R.L.",
+          "hint": "Obligatorio por la Ley de Defensa del Consumidor: se muestra en Términos y Condiciones."
+        },
+        {
+          "name": "cuit",
+          "label": "CUIT",
+          "type": "string",
+          "placeholder": "Ej: 20-12345678-9",
+          "hint": "Obligatorio para identificar al vendedor en la web."
+        },
+        {
+          "name": "legalAddress",
+          "label": "Domicilio legal / fiscal",
+          "type": "string",
+          "placeholder": "Ej: Calle 1234, Ciudad",
+          "hint": "Obligatorio (Res. 104/2005). Solo se muestra en Términos y Privacidad, no en mapas ni en Google."
+        },
+        {
+          "name": "instagram",
+          "label": "Enlace Instagram",
+          "type": "string"
+        },
+        {
+          "name": "description",
+          "label": "Descripción de la tienda",
+          "type": "textarea",
+          "rows": 3
+        }
+      ]
+    },
+    {
+      "name": "hours",
+      "label": "Horarios de Atención",
+      "description": "Días y horarios de atención al público y envíos",
+      "icon": "clock",
+      "file": "src/data/data.json",
+      "type": "object_list",
+      "rootKey": "hours",
+      "displayField": "days",
+      "secondaryDisplayField": "time",
+      "fields": [
+        {
+          "name": "days",
+          "label": "Días",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "time",
+          "label": "Horario",
+          "type": "string",
+          "required": true
+        }
+      ]
+    },
+    {
+      "name": "pickupPoints",
+      "label": "Puntos de Retiro",
+      "description": "Esquinas o direcciones de la ciudad donde se puede retirar el pedido",
+      "icon": "pin",
+      "file": "src/data/data.json",
+      "type": "object_list",
+      "rootKey": "pickupPoints",
+      "displayField": "name",
+      "secondaryDisplayField": "note",
+      "fields": [
+        {
+          "name": "name",
+          "label": "Punto de retiro",
+          "type": "string",
+          "required": true,
+          "placeholder": "Ej: Alem y Paso"
+        },
+        {
+          "name": "note",
+          "label": "Referencia u horario (opcional)",
+          "type": "string",
+          "placeholder": "Ej: Lunes a viernes de 18 a 20 hs"
+        }
+      ]
+    },
+    {
+      "name": "shippingZones",
+      "label": "Zonas de Envío Gratis",
+      "description": "Barrios de la ciudad con envío a domicilio sin cargo",
+      "icon": "truck",
+      "file": "src/data/data.json",
+      "type": "object_list",
+      "rootKey": "shippingZones",
+      "displayField": "name",
+      "fields": [
+        {
+          "name": "name",
+          "label": "Barrio o zona",
+          "type": "string",
+          "required": true,
+          "placeholder": "Ej: Playa Grande"
+        }
+      ]
+    },
+    {
+      "name": "brands",
+      "label": "Marcas",
+      "description": "Marcas disponibles en la tienda",
+      "icon": "brand",
+      "file": "src/data/data.json",
+      "type": "object_list",
+      "rootKey": "brands",
+      "displayField": "name",
+      "imageField": "logo",
+      "fields": [
+        {
+          "name": "name",
+          "label": "Nombre de la marca",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "logo",
+          "label": "Logo",
+          "type": "image"
+        }
+      ]
+    },
+    {
+      "name": "taxonomies",
+      "label": "Categorías",
+      "description": "Categorías del catálogo de suplementos",
+      "icon": "tags",
+      "file": "src/data/data.json",
+      "type": "multi_root",
+      "fields": [
+        {
+          "name": "filters",
+          "label": "Categorías de la tienda",
+          "type": "tags",
+          "chipsLabel": "Categorías activas:"
+        }
+      ]
+    },
+    {
+      "name": "reviews",
+      "label": "Opiniones de Clientes",
+      "description": "Testimonios que se muestran en la tienda",
+      "icon": "star",
+      "file": "src/data/data.json",
+      "type": "object_list",
+      "rootKey": "reviews",
+      "identifier": "id",
+      "displayField": "name",
+      "secondaryDisplayField": "comment",
+      "fields": [
+        {
+          "name": "name",
+          "label": "Nombre del cliente",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "rating",
+          "label": "Calificación (1 a 5)",
+          "type": "int",
+          "required": true,
+          "min": 1,
+          "max": 5,
+          "default": 5
+        },
+        {
+          "name": "comment",
+          "label": "Comentario",
+          "type": "textarea",
+          "rows": 3,
+          "required": true
+        },
+        {
+          "name": "date",
+          "label": "Fecha",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "name": "promotions",
+      "label": "Promociones",
+      "description": "Promos y beneficios destacados",
+      "icon": "tags",
+      "file": "src/data/data.json",
+      "type": "object_list",
+      "rootKey": "promotions",
+      "identifier": "id",
+      "displayField": "title",
+      "secondaryDisplayField": "highlight",
+      "fields": [
+        {
+          "name": "tag",
+          "label": "Rótulo",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "title",
+          "label": "Título de la promo",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "description",
+          "label": "Descripción",
+          "type": "textarea",
+          "rows": 3,
+          "required": true
+        },
+        {
+          "name": "highlight",
+          "label": "Beneficio destacado",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "ctaText",
+          "label": "Texto del botón",
+          "type": "string"
+        },
+        {
+          "name": "badge",
+          "label": "Etiqueta",
+          "type": "string"
+        },
+        {
+          "name": "icon",
+          "label": "Ícono",
+          "type": "select",
+          "default": "tag",
+          "options": [
+            "tag",
+            "cash",
+            "shield",
+            "bolt",
+            "star"
+          ]
+        },
+        {
+          "name": "image",
+          "label": "Foto de la promo",
+          "type": "image"
+        }
+      ]
+    },
+    {
+      "name": "colors",
+      "label": "Colores de Marca",
+      "description": "Colores de la tienda",
+      "icon": "palette",
+      "file": "src/data/data.json",
+      "type": "single",
+      "rootKey": "colors",
+      "fields": [
+        {
+          "name": "primary",
+          "label": "Fondo (modo claro)",
+          "type": "color",
+          "required": true
+        },
+        {
+          "name": "secondary",
+          "label": "Color de marca (modo claro)",
+          "type": "color",
+          "required": true
+        },
+        {
+          "name": "primaryDark",
+          "label": "Fondo (modo oscuro)",
+          "type": "color",
+          "required": true
+        },
+        {
+          "name": "secondaryDark",
+          "label": "Color de marca (modo oscuro)",
+          "type": "color",
+          "required": true
+        }
+      ]
+    }
+  ]
+}

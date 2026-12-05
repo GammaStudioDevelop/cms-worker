@@ -1,0 +1,21 @@
+---
+/**
+ * Pestaña `extension`: dibuja el componente Astro que el sitio registró con `defineExtensions` dentro de un
+ * contenedor `[data-cms-extension]`. El módulo de cliente de la extensión (`registerExtension`) lo monta
+ * `views/extension.ts` al cargar la página y lo desmonta al navegar (el shell limpia en `astro:before-swap`).
+ * Un build sin la extensión registrada falla antes (CmsPage valida con `assertExtensions`).
+ */
+import type { ExtensionTab } from '../../config/types.ts';
+import type { ExtensionDefinitions } from '../../extensions';
+
+interface Props {
+  tab: ExtensionTab;
+  extensions?: ExtensionDefinitions;
+}
+const { tab, extensions } = Astro.props;
+const Extension = extensions?.[tab.extension]?.component as ((props: Record<string, unknown>) => unknown) | undefined;
+---
+
+<div data-cms-extension={tab.extension} class="flex flex-col gap-4">
+  {Extension ? <Extension tab={tab} options={tab.options} /> : <p class="text-xs text-cms-muted">Extensión «{tab.extension}» no registrada.</p>}
+</div>

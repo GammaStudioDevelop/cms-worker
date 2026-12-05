@@ -1,0 +1,41 @@
+---
+/** Ícono de trazo del menú por nombre (ver `src/icons.ts`). Un nombre desconocido no dibuja nada. */
+import { iconPrimitives } from '../icons';
+
+interface Props {
+  name?: string;
+  class?: string;
+}
+const { name, class: className = 'w-4 h-4' } = Astro.props;
+const prims = iconPrimitives(name);
+---
+
+{
+  prims && (
+    <svg
+      class={className}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="1.75"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      aria-hidden="true"
+    >
+      {prims.map((n) => {
+        switch (n.tag) {
+          case 'path':
+            return <path d={n.d} />;
+          case 'circle':
+            return <circle cx={n.cx} cy={n.cy} r={n.r} />;
+          case 'rect':
+            return <rect x={n.x} y={n.y} width={n.width} height={n.height} rx={n.rx} />;
+          case 'line':
+            return <line x1={n.x1} y1={n.y1} x2={n.x2} y2={n.y2} />;
+          case 'polyline':
+            return <polyline points={n.points} />;
+        }
+      })}
+    </svg>
+  )
+}

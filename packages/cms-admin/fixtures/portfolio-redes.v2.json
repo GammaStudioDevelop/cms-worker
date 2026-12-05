@@ -1,0 +1,285 @@
+{
+  "$schema": "https://raw.githubusercontent.com/GammaStudioDevelop/cms-worker/main/packages/cms-admin/schema/gammacms.config.schema.json",
+  "version": 2,
+  "site": {
+    "id": "estudio-portfolio",
+    "name": "Estudio Portfolio",
+    "adminTitle": "Panel de administración",
+    "homeUrl": "/",
+    "locale": "es-AR",
+    "currency": "ARS",
+    "timeZone": "America/Argentina/Buenos_Aires",
+    "apiBase": "/api/admin",
+    "basePath": "/admin/cms",
+    "imagePrefix": "/images/",
+    "imageUrls": "absolute",
+    "unsavedWarning": false,
+    "labels": {},
+    "legacyDraftKeys": []
+  },
+  "theme": {
+    "colors": {},
+    "text": {},
+    "fonts": {}
+  },
+  "images": {
+    "optimizeImages": {
+      "enabled": true,
+      "maxSize": 1600,
+      "heroMaxSize": 1920,
+      "webpQuality": 80,
+      "formats": [
+        "webp"
+      ],
+      "heroFormats": [
+        "webp",
+        "avif"
+      ],
+      "avifQuality": 55
+    },
+    "variants": [],
+    "removeBackground": false
+  },
+  "capabilities": {
+    "storage": "auto",
+    "itemEndpoint": false,
+    "temporalEndpoints": false
+  },
+  "tabs": [
+    {
+      "slug": "products",
+      "title": "Trabajos",
+      "description": "Cambios de páginas de Instagram, Facebook y otras redes",
+      "icon": "image",
+      "type": "collection",
+      "lifetime": "permanent",
+      "collection": "products",
+      "listKey": "products",
+      "idStrategy": "uuid",
+      "entryLabel": "Nuevo producto",
+      "searchFields": [
+        "name"
+      ],
+      "card": {
+        "title": "name",
+        "image": "images"
+      },
+      "filters": {
+        "category": false,
+        "featured": false,
+        "sort": false
+      },
+      "duplicate": {
+        "suffix": " (Copia)",
+        "reset": {},
+        "omitFields": []
+      },
+      "newEntryPosition": "start",
+      "fields": [
+        {
+          "name": "name",
+          "label": "Título",
+          "type": "string",
+          "required": true,
+          "placeholder": "Ej: Rediseño del Instagram de Café Ejemplo"
+        },
+        {
+          "name": "images",
+          "label": "Imagen",
+          "type": "image_list",
+          "max": 1,
+          "hint": "Una sola imagen por trabajo"
+        }
+      ]
+    },
+    {
+      "slug": "website",
+      "title": "Contacto y redes",
+      "description": "Datos de contacto, redes sociales y ubicación",
+      "icon": "settings",
+      "type": "single",
+      "lifetime": "permanent",
+      "rootKey": "website",
+      "fields": [
+        {
+          "name": "name",
+          "label": "Nombre",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "slogan",
+          "label": "Slogan",
+          "type": "string"
+        },
+        {
+          "name": "whatsapp",
+          "label": "WhatsApp (solo números, con código de país)",
+          "type": "string",
+          "placeholder": "5491100000000",
+          "hint": "Si se completa, los botones de contacto abren WhatsApp en vez de Instagram"
+        },
+        {
+          "name": "telephone",
+          "label": "Teléfono (formato internacional)",
+          "type": "string",
+          "placeholder": "+5491100000000"
+        },
+        {
+          "name": "phoneDisplay",
+          "label": "Teléfono (como se muestra)",
+          "type": "string",
+          "placeholder": "11 0000-0000"
+        },
+        {
+          "name": "email",
+          "label": "Email",
+          "type": "string",
+          "placeholder": "contacto@ejemplo.com"
+        },
+        {
+          "name": "instagram",
+          "label": "Enlace de Instagram",
+          "type": "string"
+        },
+        {
+          "name": "instagramHandle",
+          "label": "Usuario de Instagram",
+          "type": "string",
+          "placeholder": "@usuario"
+        },
+        {
+          "name": "instagramDM",
+          "label": "Enlace a mensajes de Instagram",
+          "type": "string",
+          "placeholder": "https://ig.me/m/usuario"
+        },
+        {
+          "name": "facebook",
+          "label": "Enlace de Facebook",
+          "type": "string"
+        },
+        {
+          "name": "tiktok",
+          "label": "Enlace de TikTok",
+          "type": "string"
+        },
+        {
+          "name": "linkedin",
+          "label": "Enlace de LinkedIn",
+          "type": "string"
+        },
+        {
+          "name": "behance",
+          "label": "Enlace de Behance",
+          "type": "string"
+        },
+        {
+          "name": "streetAddress",
+          "label": "Dirección (si atienden en un local)",
+          "type": "string",
+          "placeholder": "Calle 1234"
+        },
+        {
+          "name": "ubication",
+          "label": "Enlace de Google Maps / Perfil de Empresa",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "slug": "legal",
+      "title": "Datos legales",
+      "description": "Titular del sitio para términos, privacidad y footer",
+      "icon": "scale",
+      "type": "single",
+      "lifetime": "permanent",
+      "rootKey": "legal",
+      "fields": [
+        {
+          "name": "razonSocial",
+          "label": "Razón social o nombre del titular",
+          "type": "string"
+        },
+        {
+          "name": "cuit",
+          "label": "CUIT",
+          "type": "string",
+          "placeholder": "20-12345678-9"
+        },
+        {
+          "name": "condicionIva",
+          "label": "Condición frente al IVA",
+          "type": "string",
+          "placeholder": "Responsable Monotributo"
+        },
+        {
+          "name": "domicilioLegal",
+          "label": "Domicilio legal",
+          "type": "string",
+          "placeholder": "Calle 1234, Ciudad, Provincia"
+        },
+        {
+          "name": "emailLegal",
+          "label": "Email para reclamos y arrepentimiento",
+          "type": "string",
+          "hint": "Si queda vacío se usa el email de contacto"
+        },
+        {
+          "name": "dataFiscalUrl",
+          "label": "Data Fiscal: enlace del QR de ARCA",
+          "type": "string"
+        },
+        {
+          "name": "dataFiscalImg",
+          "label": "Data Fiscal: imagen del QR de ARCA",
+          "type": "string"
+        },
+        {
+          "name": "lastUpdated",
+          "label": "Última actualización de los textos legales (AAAA-MM-DD)",
+          "type": "string",
+          "placeholder": "2026-11-23"
+        }
+      ]
+    },
+    {
+      "slug": "reviews",
+      "title": "Reseñas",
+      "description": "Opiniones de clientes (se publican en los datos estructurados del sitio)",
+      "icon": "star",
+      "type": "object_list",
+      "lifetime": "permanent",
+      "rootKey": "reviews",
+      "itemLabel": "ítem",
+      "displayField": "author",
+      "newEntryPosition": "start",
+      "onDelete": "keep",
+      "fields": [
+        {
+          "name": "author",
+          "label": "Nombre del cliente",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "rating",
+          "label": "Calificación (1 a 5)",
+          "type": "number",
+          "min": 1,
+          "max": 5,
+          "step": 1,
+          "default": 5,
+          "integer": true
+        },
+        {
+          "name": "text",
+          "label": "Reseña",
+          "type": "textarea",
+          "rows": 3,
+          "required": true
+        }
+      ]
+    }
+  ]
+}

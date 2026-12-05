@@ -1,0 +1,13 @@
+{
+  "success": true,
+  "data": { "website": { "name": "Tienda de Motos", "phone": "5492230000000" }, "brands": [{ "name": "Marca A" }] },
+  "products": { "products": [
+    { "id": "m-1", "name": "Moto 110", "price": 1000, "images": ["/images/moto-110.webp"] },
+    { "id": "m-2", "name": "Cuatriciclo", "price": 2000, "images": [] }
+  ] },
+  "accessories": { "accessories": [
+    { "id": "a-1", "name": "Casco", "compatibleModels": ["110"] }
+  ] },
+  "source": "r2",
+  "rev": "r2-rev-1"
+}

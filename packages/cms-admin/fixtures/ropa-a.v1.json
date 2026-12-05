@@ -1,0 +1,242 @@
+{
+  "$schema": "https://example.com/schemas/cms-config.json",
+  "site": {
+    "name": "Tienda Ropa A",
+    "version": "1.0.0",
+    "description": "Configuración del CMS (fixture anonimizado: ropa-a)"
+  },
+  "collections": [
+    {
+      "name": "products",
+      "label": "Catálogo de Productos",
+      "description": "Administra las prendas del catálogo de la tienda",
+      "icon": "shirt",
+      "file": "src/data/products.json",
+      "type": "collection",
+      "listKey": "products",
+      "identifier": "id",
+      "displayField": "name",
+      "secondaryDisplayField": "price",
+      "badgeField": "category",
+      "fields": [
+        {
+          "name": "name",
+          "label": "Título de la Prenda",
+          "type": "string",
+          "required": true,
+          "placeholder": "Ej: Remera Pima Oversize Essential"
+        },
+        {
+          "name": "price",
+          "label": "Precio ($ ARS)",
+          "type": "float",
+          "required": true,
+          "step": 100,
+          "min": 0
+        },
+        {
+          "name": "discount",
+          "label": "Descuento % (0 = sin descuento, máx. 90)",
+          "type": "int",
+          "default": 0,
+          "min": 0,
+          "max": 90,
+          "step": 1,
+          "hint": "Porcentaje de descuento sobre el precio (0 = sin descuento, máximo 90). Se aplica en todo el sitio."
+        },
+        {
+          "name": "category",
+          "label": "Categorías / Filtros",
+          "type": "tags",
+          "optionsSource": "data.filters",
+          "options": [
+            "Remeras",
+            "Camisas y Blusas",
+            "Pantalones",
+            "Sweaters y buzos",
+            "Blazers"
+          ]
+        },
+        {
+          "name": "talles",
+          "label": "Gestión de Talles y Stock",
+          "type": "talles",
+          "hint": "Activa o desactiva la disponibilidad de cada talle para la prenda"
+        },
+        {
+          "name": "carousel",
+          "label": "Destacado en Portada",
+          "type": "boolean",
+          "default": false
+        },
+        {
+          "name": "hidden",
+          "label": "Ocultar Producto",
+          "type": "boolean",
+          "default": false
+        },
+        {
+          "name": "new",
+          "label": "¿Es nuevo? (Ingreso)",
+          "type": "boolean",
+          "default": false
+        },
+        {
+          "name": "description",
+          "label": "Descripción Detallada",
+          "type": "textarea",
+          "rows": 4,
+          "placeholder": "Descripción de la prenda, cuidados y detalles..."
+        },
+        {
+          "name": "images",
+          "label": "Galería de Fotos (URLs)",
+          "type": "image_list",
+          "hint": "URLs de las fotos de la prenda"
+        }
+      ]
+    },
+    {
+      "name": "website",
+      "label": "Información General",
+      "description": "Datos de contacto, redes sociales y textos institucionales",
+      "icon": "settings",
+      "file": "src/data/data.json",
+      "type": "single",
+      "rootKey": "website",
+      "fields": [
+        {
+          "name": "name",
+          "label": "Nombre de la Tienda",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "telephone",
+          "label": "Teléfono WhatsApp",
+          "type": "string",
+          "placeholder": "+5491100000000"
+        },
+        {
+          "name": "email",
+          "label": "Correo Electrónico",
+          "type": "string",
+          "placeholder": "contacto@ejemplo.com"
+        },
+        {
+          "name": "address",
+          "label": "Dirección Física / Showroom",
+          "type": "string",
+          "placeholder": "Showroom Ciudad, Provincia"
+        },
+        {
+          "name": "carouselName",
+          "label": "Título del carrusel de Destacados (vacío = \"Nuestros favoritos\")",
+          "type": "string",
+          "placeholder": "Nuestros favoritos"
+        },
+        {
+          "name": "discountCarouselName",
+          "label": "Título del carrusel de Ofertas (vacío = \"Ofertas\")",
+          "type": "string",
+          "placeholder": "Ofertas",
+          "hint": "Título del carrusel de prendas con descuento de la portada. Se muestra cuando hay 3 o más prendas con descuento."
+        },
+        {
+          "name": "heroDescription",
+          "label": "Descripción Principal (Hero)",
+          "type": "textarea",
+          "rows": 3
+        },
+        {
+          "name": "heroImg",
+          "label": "Imagen Portada Hero",
+          "type": "image",
+          "placeholder": "https://... o sube a Cloudflare R2",
+          "hint": "Foto principal del Hero de bienvenida. Puedes subir un archivo directo a Cloudflare R2 (hero.webp) o elegir una existente en el bucket."
+        },
+        {
+          "name": "carouselText",
+          "label": "Frases del Banner Carrusel",
+          "type": "tags"
+        },
+        {
+          "name": "instagram",
+          "label": "Enlace Instagram",
+          "type": "string"
+        },
+        {
+          "name": "facebook",
+          "label": "Enlace Facebook",
+          "type": "string"
+        },
+        {
+          "name": "tiktok",
+          "label": "Enlace TikTok",
+          "type": "string"
+        },
+        {
+          "name": "x",
+          "label": "Enlace X / Twitter",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "name": "taxonomies",
+      "label": "Filtros y Categorías",
+      "description": "Listas de categorías y filtros para el catálogo",
+      "icon": "tags",
+      "file": "src/data/data.json",
+      "type": "multi_root",
+      "fields": [
+        {
+          "name": "filters",
+          "label": "Filtros Principales",
+          "type": "tags"
+        }
+      ]
+    },
+    {
+      "name": "reviews",
+      "label": "Opiniones de Clientes",
+      "description": "Testimonios y valoraciones",
+      "icon": "star",
+      "file": "src/data/data.json",
+      "type": "object_list",
+      "rootKey": "reviews",
+      "identifier": "id",
+      "displayField": "name",
+      "fields": [
+        {
+          "name": "name",
+          "label": "Nombre del Cliente",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "rating",
+          "label": "Calificación (1 a 5)",
+          "type": "int",
+          "min": 1,
+          "max": 5,
+          "step": 1,
+          "default": 5
+        },
+        {
+          "name": "comment",
+          "label": "Comentario / Testimonio",
+          "type": "textarea",
+          "rows": 3,
+          "required": true
+        },
+        {
+          "name": "date",
+          "label": "Fecha",
+          "type": "string",
+          "placeholder": "Ej: Marzo 2026"
+        }
+      ]
+    }
+  ]
+}

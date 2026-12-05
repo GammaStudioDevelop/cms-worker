@@ -1,0 +1,47 @@
+---
+/**
+ * Una entrada del menú lateral. El número de elementos va siempre en un badge al final (oculto hasta que
+ * boot.ts conoce la cantidad): lo llevan las pestañas que cuentan por tipo (colecciones, listas, extensiones)
+ * y las que piden `{count}` en el título (que se quita del texto). `data-cms-count` lo actualiza el cliente.
+ */
+import { plainTitle, titleWithIcon } from '../client/api';
+import CmsIcon from './CmsIcon.astro';
+
+interface Props {
+  href: string;
+  slug: string;
+  title: string;
+  /** Nombre del ícono de la pestaña (`icon`); si existe, se dibuja a la izquierda del título. */
+  icon?: string;
+  active: boolean;
+  /** Pestaña que cuenta por su tipo (colecciones, listas y extensiones). */
+  countable: boolean;
+}
+const { href, slug, title, active, countable, icon } = Astro.props;
+const shown = titleWithIcon(plainTitle(title), icon);
+const showCount = countable || title.includes('{count}');
+---
+
+<a
+  href={href}
+  data-astro-prefetch="false"
+  data-cms-link={slug}
+  aria-current={active ? 'page' : undefined}
+  class:list={[
+    'w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-left text-xs font-medium transition-colors border',
+    active
+      ? 'bg-cms-tertiary text-cms-main border-cms-accent/40 shadow-sm'
+      : 'text-cms-muted hover:text-cms-main hover:bg-cms-tertiary/60 border-transparent',
+  ]}
+>
+  {shown.icon && <CmsIcon name={shown.icon} class:list={['w-4 h-4 shrink-0', active ? 'text-cms-accent' : 'text-cms-muted']} />}
+  <span class:list={['font-semibold truncate', active ? 'text-cms-main' : 'text-cms-muted']}>{shown.text}</span>
+  {
+    showCount && (
+      <span
+        data-cms-count={slug}
+        class="hidden ml-auto shrink-0 px-2 py-0.5 rounded-full text-xs font-semibold bg-cms-accent/15 text-cms-accent"
+      />
+    )
+  }
+</a>

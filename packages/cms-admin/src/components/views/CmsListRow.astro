@@ -1,0 +1,30 @@
+---
+/**
+ * Fila de una lista simple (`object_list` y secciones `object_list`). Va en un <template>: `views/objectList.ts`
+ * la clona por objeto y completa los `data-slot` con textContent.
+ */
+---
+
+<template data-cms-tpl="list-row">
+  <li class="group flex items-center gap-3 p-3 rounded-2xl bg-cms-surface border border-cms-border hover:border-cms-accent/50 shadow-sm transition-colors">
+    <div data-action="edit" role="button" tabindex="0" class="flex flex-1 min-w-0 items-center gap-3 cursor-pointer" title="Hacer clic para editar">
+      <img data-slot="image" alt="" loading="lazy" class="w-12 h-12 rounded-xl object-cover shrink-0 bg-cms-tertiary" />
+      <div class="flex flex-col flex-1 min-w-0 gap-0.5">
+        <span data-slot="title" class="text-sm font-cms-display text-cms-main group-hover:text-cms-accent transition-colors truncate"></span>
+        <span data-slot="secondary" class="text-xs text-cms-muted truncate"></span>
+      </div>
+      <span data-slot="badge" class="shrink-0 px-2 py-0.5 rounded-md bg-cms-accent/15 text-cms-accent text-xs font-semibold"></span>
+    </div>
+    <div class="flex items-center gap-1.5 shrink-0">
+      <button type="button" data-action="edit" class="flex items-center gap-1 px-3 py-1 rounded-xl bg-cms-accent/15 hover:bg-cms-accent text-cms-accent hover:text-white text-xs font-semibold transition-all cursor-pointer">
+        Editar
+      </button>
+      <button type="button" data-action="delete" title="Eliminar" aria-label="Eliminar" class="p-1.5 rounded-lg bg-cms-tertiary hover:bg-rose-500/15 text-cms-muted hover:text-rose-600 transition-colors border border-cms-border cursor-pointer">
+        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <polyline points="3 6 5 6 21 6"></polyline>
+          <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+        </svg>
+      </button>
+    </div>
+  </li>
+</template>

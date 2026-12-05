@@ -1,0 +1,74 @@
+---
+/**
+ * Esqueleto del panel: <html>, tema (CSS variables desde el JSON), ClientRouter, barra superior, menú,
+ * toasts, diálogos, modal de deploy, plantilla de lista vacía y el script de arranque (client/boot.ts).
+ * Los datos de la página (config, pestaña, datos iniciales) viajan en un <script type="application/json">.
+ */
+import { ClientRouter, fade } from 'astro:transitions';
+import '../../styles/cms.css';
+import type { CmsConfig, TabConfig } from '../config/types.ts';
+import { jsonForScript, plainTitle, withoutEmoji } from '../client/api';
+import { buildThemeCss, themeGoogleHref } from '../client/theme';
+import CmsNavBar from './CmsNavBar.astro';
+import CmsSideBar from './CmsSideBar.astro';
+import CmsToasts from './CmsToasts.astro';
+import CmsConfirmDialog from './CmsConfirmDialog.astro';
+import CmsDeployModal from './CmsDeployModal.astro';
+import CmsEmptyState from './CmsEmptyState.astro';
+
+interface Props {
+  config: CmsConfig;
+  tab: TabConfig;
+  /** Datos iniciales del adaptador (`{ data, collections }`); sin esto el cliente pide `GET /data`. */
+  initial?: unknown;
+}
+const { config, tab, initial } = Astro.props;
+const { site } = config;
+const themeCss = buildThemeCss(config.theme);
+const googleHref = themeGoogleHref(config.theme);
+// El tema se resuelve en el servidor: el cliente no lo necesita.
+const { theme: _theme, ...clientConfig } = config;
+const bootData = jsonForScript({ v: 1, tab: tab.slug, config: clientConfig, initial: initial ?? null });
+---
+
+<!-- Cambio de pestaña: barra y menú quietos (transition:name + animate none); solo el contenido hace un fundido.
+     Astro apaga las animaciones con prefers-reduced-motion. -->
+<html lang={site.locale || 'es'} transition:animate="none">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>{withoutEmoji(plainTitle(tab.title))} · {withoutEmoji(site.adminTitle)}</title>
+    {
+      googleHref && (
+        <>
+          <link rel="preconnect" href="https://fonts.googleapis.com" />
+          <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+          <link rel="stylesheet" href={googleHref} />
+        </>
+      )
+    }
+    {themeCss && <style is:inline id="cms-theme" set:html={themeCss} />}
+    <ClientRouter />
+  </head>
+  <body class="h-dvh flex flex-col overflow-hidden bg-cms-tertiary font-cms-sans text-cms-main antialiased">
+    <CmsNavBar site={site} />
+    <div class="flex flex-1 min-h-0 relative">
+      <CmsSideBar config={config} tab={tab} />
+      <main id="cms-main" class="flex-1 min-w-0 flex flex-col" transition:name="cms-main" transition:animate={fade({ duration: '0.3s' })}>
+        <slot />
+      </main>
+    </div>
+    <!-- Modales de la página (editor, biblioteca): fuera de <main> para que el desenfoque cubra todo. -->
+    <slot name="overlays" />
+    <CmsToasts />
+    <CmsConfirmDialog />
+    <CmsDeployModal />
+    <CmsEmptyState />
+    <script is:inline type="application/json" id="cms-boot-data" set:html={bootData} />
+    <script>
+      import { bootCms } from '../client/boot';
+      bootCms();
+    </script>
+  </body>
+</html>

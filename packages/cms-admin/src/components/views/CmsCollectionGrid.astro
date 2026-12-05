@@ -1,0 +1,35 @@
+---
+/**
+ * Vista de las pestañas `collection` y `view`: barra de filtros (categoría, destacados, orden), grilla y la
+ * plantilla de la tarjeta. Los datos salen del borrador del navegador, no del servidor: `views/collection.ts`
+ * dibuja las tarjetas al montar (el marcado de cada una está en CmsCard).
+ */
+import type { TabConfig } from '../../config/types.ts';
+import CmsCard from './CmsCard.astro';
+
+interface Props {
+  tab: TabConfig;
+}
+const { tab } = Astro.props;
+const selectClass =
+  'min-w-0 sm:max-w-56 bg-cms-surface border border-cms-border rounded-xl px-3 py-2 text-xs text-cms-main focus:outline-none focus:border-cms-accent focus:ring-1 focus:ring-cms-accent/30 transition-colors cursor-pointer';
+---
+
+<div data-cms-view-body={tab.type} class="flex flex-col gap-4">
+  <div data-cms-filters hidden class="flex flex-wrap items-center gap-2">
+    <select data-filter="category" hidden aria-label="Filtrar por categoría" class={selectClass}></select>
+    <button
+      type="button"
+      data-filter="featured"
+      hidden
+      aria-pressed="false"
+      title="Ver solo los destacados"
+      class="shrink-0 inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-cms-surface border border-cms-border text-xs font-semibold text-cms-muted hover:border-cms-accent hover:text-cms-accent transition-colors cursor-pointer aria-pressed:bg-cms-accent aria-pressed:border-cms-accent aria-pressed:text-white"
+    >
+      ★ Destacados <span data-slot="count" class="opacity-70"></span>
+    </button>
+    <select data-filter="sort" hidden aria-label="Ordenar" class:list={[selectClass, 'sm:ml-auto']}></select>
+  </div>
+  <div data-cms-grid class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5"></div>
+</div>
+<CmsCard />

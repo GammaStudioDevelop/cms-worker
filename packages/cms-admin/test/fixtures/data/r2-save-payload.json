@@ -1,0 +1,14 @@
+{
+  "_source": "Forma de POST /api/admin/save que manda hoy el panel R2 con accesorios: src/pages/admin/cms.astro persistState() => JSON.stringify({ data: state.dataJson, products: state.productsJson, accessories: state.accessoriesJson }). Sin accesorios es { data, products }. El panel nuevo agrega 'rev' (opcional en el contrato: README raíz § POST /api/admin/save). Caso: se renombró m-1.",
+  "payload": {
+    "data": { "website": { "name": "Tienda de Motos", "phone": "5492230000000" }, "brands": [{ "name": "Marca A" }] },
+    "products": { "products": [
+      { "id": "m-1", "name": "Moto 110 (editada)", "price": 1000, "images": ["/images/moto-110.webp"] },
+      { "id": "m-2", "name": "Cuatriciclo", "price": 2000, "images": [] }
+    ] },
+    "accessories": { "accessories": [
+      { "id": "a-1", "name": "Casco", "compatibleModels": ["110"] }
+    ] },
+    "rev": "r2-rev-1"
+  }
+}

@@ -1,0 +1,525 @@
+{
+  "$schema": "https://raw.githubusercontent.com/GammaStudioDevelop/cms-worker/main/packages/cms-admin/schema/gammacms.config.schema.json",
+  "version": 2,
+  "site": {
+    "id": "salon-eventos",
+    "name": "Salon Eventos",
+    "adminTitle": "Panel de administración",
+    "homeUrl": "/",
+    "locale": "es-AR",
+    "currency": "ARS",
+    "timeZone": "America/Argentina/Buenos_Aires",
+    "apiBase": "/api/admin",
+    "basePath": "/admin/cms",
+    "imagePrefix": "/images/",
+    "imageUrls": "absolute",
+    "unsavedWarning": false,
+    "labels": {},
+    "legacyDraftKeys": []
+  },
+  "theme": {
+    "colors": {},
+    "text": {},
+    "fonts": {}
+  },
+  "images": {
+    "optimizeImages": {
+      "enabled": true,
+      "maxSize": 1600,
+      "heroMaxSize": 1920,
+      "webpQuality": 80,
+      "formats": [
+        "webp"
+      ],
+      "heroFormats": [
+        "webp",
+        "avif"
+      ],
+      "avifQuality": 55
+    },
+    "variants": [],
+    "removeBackground": false
+  },
+  "capabilities": {
+    "storage": "auto",
+    "itemEndpoint": false,
+    "temporalEndpoints": false
+  },
+  "tabs": [
+    {
+      "slug": "kitchen",
+      "title": "La Cocina",
+      "description": "Rotisería: carta con los valores, WhatsApp de pedidos y textos",
+      "icon": "kitchen",
+      "type": "single",
+      "lifetime": "permanent",
+      "rootKey": "kitchen",
+      "fields": [
+        {
+          "name": "flyers.images",
+          "label": "Flyers de la carta (valores actualizados)",
+          "type": "image_list",
+          "uploadPrefix": "carta",
+          "hint": "Para actualizar los valores: quitá los flyers viejos y subí los nuevos. Se muestran en este orden (arrastrá para cambiarlo)."
+        },
+        {
+          "name": "flyers.title",
+          "label": "Título de la carta",
+          "type": "string",
+          "placeholder": "Nuestra carta"
+        },
+        {
+          "name": "flyers.description",
+          "label": "Texto debajo del título de la carta",
+          "type": "textarea",
+          "rows": 2
+        },
+        {
+          "name": "flyers.empty",
+          "label": "Mensaje cuando no hay flyers cargados",
+          "type": "textarea",
+          "rows": 2
+        },
+        {
+          "name": "telephone",
+          "label": "WhatsApp de pedidos (solo números, con 549 adelante)",
+          "type": "string",
+          "required": true,
+          "placeholder": "5491100000000",
+          "hint": "Formato internacional sin + ni espacios: 549 + característica sin 0 + número sin 15. A este número llegan los pedidos."
+        },
+        {
+          "name": "phoneDisplay",
+          "label": "WhatsApp (como se muestra en la web)",
+          "type": "string",
+          "placeholder": "299 419-9793"
+        },
+        {
+          "name": "days",
+          "label": "Días que abre",
+          "type": "select",
+          "multiple": true,
+          "options": [
+            "lunes",
+            "martes",
+            "miércoles",
+            "jueves",
+            "viernes",
+            "sábado",
+            "domingo"
+          ]
+        },
+        {
+          "name": "hoursDisplay",
+          "label": "Horario (texto para el pie de página y buscadores)",
+          "type": "string",
+          "placeholder": "Martes a domingo de 11 a 14 y de 19 a 23",
+          "hint": "Los turnos (horas exactas) se editan en \"Turnos de la Cocina\"."
+        },
+        {
+          "name": "eyebrow",
+          "label": "Bajada del encabezado",
+          "type": "string",
+          "placeholder": "Rotisería • Martes a domingo"
+        },
+        {
+          "name": "description",
+          "label": "Descripción de la rotisería",
+          "type": "textarea",
+          "rows": 3
+        },
+        {
+          "name": "order.title",
+          "label": "Pedidos: título",
+          "type": "string"
+        },
+        {
+          "name": "order.description",
+          "label": "Pedidos: descripción",
+          "type": "textarea",
+          "rows": 2
+        },
+        {
+          "name": "cateringService.title",
+          "label": "Catering: título",
+          "type": "string"
+        },
+        {
+          "name": "cateringService.description",
+          "label": "Catering: descripción",
+          "type": "textarea",
+          "rows": 3
+        },
+        {
+          "name": "cateringService.image",
+          "label": "Catering: foto",
+          "type": "image",
+          "uploadPrefix": "catering"
+        }
+      ]
+    },
+    {
+      "slug": "kitchenShifts",
+      "title": "Turnos de la Cocina",
+      "description": "Horarios de atención de la rotisería",
+      "icon": "clock",
+      "type": "object_list",
+      "lifetime": "permanent",
+      "rootKey": "kitchen.shifts",
+      "itemLabel": "turno",
+      "displayField": "label",
+      "secondaryTemplate": "{from} a {to} hs",
+      "newEntryPosition": "end",
+      "onDelete": "keep",
+      "fields": [
+        {
+          "name": "label",
+          "label": "Nombre del turno",
+          "type": "string",
+          "required": true,
+          "placeholder": "Mediodía"
+        },
+        {
+          "name": "from",
+          "label": "Abre",
+          "type": "time",
+          "required": true
+        },
+        {
+          "name": "to",
+          "label": "Cierra",
+          "type": "time",
+          "required": true
+        }
+      ]
+    },
+    {
+      "slug": "galleryAlbums",
+      "title": "Eventos realizados y galería",
+      "description": "Cada evento aparece en el carrusel del inicio y como álbum en /galeria",
+      "icon": "camera",
+      "type": "object_list",
+      "lifetime": "permanent",
+      "rootKey": "eventGallery.albums",
+      "itemLabel": "álbum",
+      "displayField": "title",
+      "secondaryTemplate": "{date}",
+      "imageField": "images",
+      "badgeField": "category",
+      "newEntryPosition": "start",
+      "onDelete": "keep",
+      "fields": [
+        {
+          "name": "title",
+          "label": "Nombre del evento",
+          "type": "string",
+          "required": true,
+          "placeholder": "Ej: Cumpleaños de 15 de Sofía"
+        },
+        {
+          "name": "category",
+          "label": "Tipo de evento",
+          "type": "select",
+          "required": true,
+          "optionsSource": "data.eventGallery.categories"
+        },
+        {
+          "name": "date",
+          "label": "Fecha (como se muestra, ej: Octubre 2026)",
+          "type": "string",
+          "placeholder": "Octubre 2026"
+        },
+        {
+          "name": "description",
+          "label": "Descripción corta (opcional)",
+          "type": "textarea",
+          "rows": 2
+        },
+        {
+          "name": "images",
+          "label": "Fotos del álbum",
+          "type": "image_list",
+          "uploadPrefix": "galeria",
+          "required": true,
+          "hint": "La foto #1 es la portada: se usa en el carrusel del inicio y en la galería."
+        },
+        {
+          "name": "hidden",
+          "label": "Ocultar álbum en la web",
+          "type": "boolean",
+          "default": false
+        }
+      ]
+    },
+    {
+      "slug": "galleryTexts",
+      "title": "Galería: textos y categorías",
+      "description": "Título de la página de galería y tipos de evento",
+      "icon": "tags",
+      "type": "single",
+      "lifetime": "permanent",
+      "rootKey": "eventGallery",
+      "fields": [
+        {
+          "name": "title",
+          "label": "Título de la página",
+          "type": "string"
+        },
+        {
+          "name": "description",
+          "label": "Descripción de la página",
+          "type": "textarea",
+          "rows": 3
+        },
+        {
+          "name": "categories",
+          "label": "Tipos de evento (filtros de la galería)",
+          "type": "tags",
+          "hint": "Si renombrás o borrás un tipo, revisá los álbumes que lo usaban."
+        }
+      ]
+    },
+    {
+      "slug": "pastEventsTexts",
+      "title": "Eventos realizados: textos del inicio",
+      "description": "Título y bajada del carrusel de eventos en la página de inicio",
+      "icon": "star",
+      "type": "single",
+      "lifetime": "permanent",
+      "rootKey": "pastEvents",
+      "fields": [
+        {
+          "name": "title",
+          "label": "Título",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "description",
+          "label": "Bajada",
+          "type": "textarea",
+          "rows": 2
+        }
+      ]
+    },
+    {
+      "slug": "reviews",
+      "title": "Reseñas",
+      "description": "Reseñas de Google que se muestran en el carrusel del inicio (las nuevas aparecen primero)",
+      "icon": "review",
+      "type": "object_list",
+      "lifetime": "permanent",
+      "rootKey": "reviews.items",
+      "itemLabel": "reseña",
+      "displayField": "name",
+      "secondaryTemplate": "{rating} ★ · {date}",
+      "newEntryPosition": "start",
+      "onDelete": "keep",
+      "fields": [
+        {
+          "name": "name",
+          "label": "Nombre (como figura en Google)",
+          "type": "string",
+          "required": true,
+          "placeholder": "Ej: Nombre Apellido"
+        },
+        {
+          "name": "rating",
+          "label": "Estrellas (1 a 5)",
+          "type": "number",
+          "min": 1,
+          "max": 5,
+          "default": 5,
+          "required": true,
+          "integer": true
+        },
+        {
+          "name": "date",
+          "label": "Fecha de la reseña (aproximada)",
+          "type": "date",
+          "required": true,
+          "hint": "Google solo muestra \"hace 3 meses\": poné una fecha aproximada. La web calcula sola el \"hace X\" con la fecha de hoy."
+        },
+        {
+          "name": "quote",
+          "label": "Texto de la reseña",
+          "type": "textarea",
+          "rows": 5,
+          "required": true,
+          "hint": "Copialo tal cual de Google."
+        },
+        {
+          "name": "photo",
+          "label": "Foto de perfil (link, opcional)",
+          "type": "string",
+          "placeholder": "https://lh3.googleusercontent.com/...",
+          "hint": "En Google, clic derecho sobre la foto del usuario → \"Copiar dirección de imagen\". Si queda vacío se muestra la inicial del nombre."
+        }
+      ]
+    },
+    {
+      "slug": "reviewsTexts",
+      "title": "Reseñas: puntaje y textos",
+      "description": "Puntaje de Google (sello del inicio y encabezado de reseñas) y textos de la sección",
+      "icon": "star",
+      "type": "single",
+      "lifetime": "permanent",
+      "rootKey": "reviews",
+      "fields": [
+        {
+          "name": "google.rating",
+          "label": "Puntaje en Google",
+          "type": "number",
+          "min": 1,
+          "max": 5,
+          "step": 0.1,
+          "required": true,
+          "hint": "El que figura en la ficha de Google Maps (ej: 4,6). Se muestra en el sello giratorio del inicio.",
+          "integer": false
+        },
+        {
+          "name": "google.count",
+          "label": "Cantidad de reseñas en Google",
+          "type": "number",
+          "min": 0,
+          "required": true,
+          "integer": true
+        },
+        {
+          "name": "google.url",
+          "label": "Link a la ficha de Google Maps",
+          "type": "string",
+          "hint": "Si queda vacío se usa el link de ubicación de \"Información general\"."
+        },
+        {
+          "name": "eyebrow",
+          "label": "Bajada",
+          "type": "string",
+          "placeholder": "Reseñas en Google"
+        },
+        {
+          "name": "title",
+          "label": "Título",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "description",
+          "label": "Descripción",
+          "type": "textarea",
+          "rows": 2
+        }
+      ]
+    },
+    {
+      "slug": "hero",
+      "title": "Fotos del inicio",
+      "description": "Las dos fotos del collage de la portada",
+      "icon": "image",
+      "type": "single",
+      "lifetime": "permanent",
+      "rootKey": "hero",
+      "fields": [
+        {
+          "name": "heroImg",
+          "label": "Foto principal (la grande, vertical)",
+          "type": "image",
+          "hint": "Se recorta en formato vertical 4:5. Usá una foto de al menos 1000 px de ancho. Si la quitás, se muestra la foto del Salón.",
+          "preset": "hero",
+          "uploadPrefix": "hero"
+        },
+        {
+          "name": "heroImgSecondary",
+          "label": "Foto secundaria (la chica, horizontal)",
+          "type": "image",
+          "hint": "Se recorta en formato horizontal 4:3. Si la quitás, se muestra la foto de \"También somos escenario\".",
+          "preset": "hero",
+          "uploadPrefix": "hero"
+        }
+      ]
+    },
+    {
+      "slug": "website",
+      "title": "Información general",
+      "description": "Datos de contacto y redes de el salón",
+      "icon": "settings",
+      "type": "single",
+      "lifetime": "permanent",
+      "rootKey": "website",
+      "fields": [
+        {
+          "name": "name",
+          "label": "Nombre",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "tagline",
+          "label": "Bajada",
+          "type": "string"
+        },
+        {
+          "name": "telephone",
+          "label": "WhatsApp del espacio (solo números, con 549 adelante)",
+          "type": "string",
+          "required": true,
+          "placeholder": "5491100000000"
+        },
+        {
+          "name": "phoneDisplay",
+          "label": "WhatsApp (como se muestra en la web)",
+          "type": "string"
+        },
+        {
+          "name": "instagram",
+          "label": "Enlace de Instagram",
+          "type": "string"
+        },
+        {
+          "name": "instagramUser",
+          "label": "Usuario de Instagram",
+          "type": "string"
+        },
+        {
+          "name": "facebook",
+          "label": "Enlace de Facebook",
+          "type": "string"
+        },
+        {
+          "name": "address",
+          "label": "Dirección completa",
+          "type": "string"
+        },
+        {
+          "name": "ubication",
+          "label": "Ubicación (link de Google Maps)",
+          "type": "string"
+        },
+        {
+          "name": "hours",
+          "label": "Horario / visitas",
+          "type": "string"
+        },
+        {
+          "name": "description",
+          "label": "Descripción (buscadores)",
+          "type": "textarea",
+          "rows": 3
+        }
+      ]
+    },
+    {
+      "slug": "guestLists",
+      "title": "Listas de invitados",
+      "description": "Eventos con lista de invitados: link y PIN para el anfitrión y los porteros. Se guarda al instante, sin el botón Guardar.",
+      "icon": "guests",
+      "type": "extension",
+      "lifetime": "permanent",
+      "extension": "guestLists",
+      "options": {
+        "apiPath": "/invitados"
+      },
+      "usesSave": false
+    }
+  ]
+}

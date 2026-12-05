@@ -1,0 +1,13 @@
+---
+/**
+ * Aviso de lista vacía. Va en un <template>: las vistas lo clonan con `ctx.createEmptyState(título, texto)`
+ * (client/api.ts), que rellena los `data-slot` con textContent.
+ */
+---
+
+<template id="cms-empty-state-template">
+  <div class="p-12 text-center flex flex-col items-center justify-center gap-3 rounded-3xl bg-cms-surface/50 border border-cms-border">
+    <h3 data-slot="title" class="text-base font-cms-display text-cms-main"></h3>
+    <p data-slot="text" class="text-xs text-cms-muted max-w-sm"></p>
+  </div>
+</template>

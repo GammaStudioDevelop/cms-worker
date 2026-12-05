@@ -1,0 +1,15 @@
+@import "tailwindcss";
+@source "../src";
+
+@theme {
+  --color-cms-main: #111827;
+  --color-cms-secondary: #d1d5db;
+  --color-cms-tertiary: #e5e7eb;
+  --color-cms-accent: #fc4432;
+  --color-cms-accent-dark: #d93222;
+  --color-cms-surface: #f9fafb;
+  --color-cms-border: #d1d5db;
+  --color-cms-muted: #4b5563;
+  --font-cms-sans: "Plus Jakarta Sans", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-cms-display: "Gagalin", "Plus Jakarta Sans", system-ui, sans-serif;
+}

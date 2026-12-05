@@ -1,0 +1,90 @@
+---
+/**
+ * Punto de entrada que usa el sitio: layout + toolbar + vista según `tab.type`.
+ * Cada paso entrega su componente de vista y lo cambia en `viewComponents`; mientras tanto se muestra
+ * un placeholder por tipo. El montaje en el cliente lo hace la vista registrada (client/api.ts).
+ */
+import type { TabConfig } from '../config/types.ts';
+import { loadConfig } from '../index';
+import { addButtonLabel, label, plainTitle, titleWithIcon } from '../client/api';
+import { assertExtensions, type ExtensionDefinitions } from '../extensions';
+import CmsLayout from './CmsLayout.astro';
+import CmsToolbar from './CmsToolbar.astro';
+import CmsSectionBlock from './CmsSectionBlock.astro';
+import CmsViewPlaceholder from './views/CmsViewPlaceholder.astro';
+import CmsCollectionGrid from './views/CmsCollectionGrid.astro';
+import CmsObjectList from './views/CmsObjectList.astro';
+import CmsSingleForm from './views/CmsSingleForm.astro';
+import CmsEntryEditorModal from './CmsEntryEditorModal.astro';
+import CmsImagePickerModal from './CmsImagePickerModal.astro';
+import CmsCategoryTree from './views/CmsCategoryTree.astro';
+import CmsTemporalList from './views/CmsTemporalList.astro';
+import CmsExtensionHost from './views/CmsExtensionHost.astro';
+
+interface Props {
+  /** JSON de `gammacms.config.json` tal cual (v1 o v2) o ya normalizado. */
+  config: unknown;
+  tab: TabConfig;
+  initial?: unknown;
+  /** Extensiones del sitio (`defineExtensions`). Obligatorio si el JSON tiene pestañas `type: "extension"`. */
+  extensions?: ExtensionDefinitions;
+}
+const { tab, initial, extensions } = Astro.props;
+const config = loadConfig(Astro.props.config);
+// Falla el build con un mensaje claro si una pestaña `extension` no tiene su registro.
+assertExtensions(config, extensions);
+
+// Despacho por tipo. Reemplazar el placeholder por el componente real de cada vista.
+const viewComponents: Record<Exclude<TabConfig['type'], 'extension'>, typeof CmsViewPlaceholder> = {
+  collection: CmsCollectionGrid,
+  single: CmsSingleForm,
+  object_list: CmsObjectList,
+  category_tree: CmsCategoryTree,
+  view: CmsCollectionGrid,
+};
+// Una vista filtrada por estado temporal se dibuja como lista con "Extender"; el resto, como la grilla.
+const temporalView = tab.type === 'view' && 'temporal' in tab.filter;
+const View = tab.type === 'extension' ? CmsViewPlaceholder : temporalView ? CmsTemporalList : viewComponents[tab.type];
+
+const searchable = tab.type === 'collection' || tab.type === 'object_list' || tab.type === 'view' || (tab.type === 'extension' && tab.searchable === true);
+const addable = tab.type === 'collection' || tab.type === 'object_list';
+const entryLabel = tab.type === 'collection' ? tab.entryLabel : tab.type === 'object_list' ? tab.itemLabel : '';
+const labels = config.site.labels;
+const searchPlaceholder = tab.type === 'collection' && tab.searchPlaceholder ? tab.searchPlaceholder : label(labels, 'search');
+const addLabel = addButtonLabel(labels, entryLabel);
+const heading = titleWithIcon(plainTitle(tab.title), tab.icon);
+const sections = tab.type === 'single' ? (tab.sections ?? []) : [];
+---
+
+<CmsLayout config={config} tab={tab} initial={initial}>
+  <CmsToolbar
+    title={heading.text}
+    icon={heading.icon}
+    searchable={searchable}
+    searchPlaceholder={searchPlaceholder}
+    clearSearchLabel={label(labels, 'clearSearch')}
+    addable={addable}
+    addLabel={addLabel}
+  />
+  <div id="cms-view-root" data-cms-view={tab.type} data-cms-tab={tab.slug} class="flex-1 min-h-0 overflow-y-auto p-3 sm:p-6">
+    {tab.description && <p class="mb-4 text-xs text-cms-muted leading-relaxed">{tab.description}</p>}
+    {
+      sections.length ? (
+        <div class="flex flex-col gap-8">
+          {sections.map((section, index) => (
+            <CmsSectionBlock title={section.title} description={section.description} index={index}>
+              <View tab={tab} />
+            </CmsSectionBlock>
+          ))}
+        </div>
+      ) : tab.type === 'extension' ? (
+        <CmsExtensionHost tab={tab} extensions={extensions} />
+      ) : (
+        <View tab={tab} />
+      )
+    }
+  </div>
+  <!-- Fuera de <main>: con transition:name, <main> corta el backdrop-blur (no desenfocaría barra y menú). -->
+  <CmsEntryEditorModal slot="overlays" />
+  <CmsImagePickerModal slot="overlays" />
+</CmsLayout>

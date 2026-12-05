@@ -1,0 +1,42 @@
+---
+/** Marcado de la extensión de ejemplo; su `<script>` solo se carga en la página de esta pestaña. */
+interface Props {
+  tab: { title: string };
+  options?: { greeting?: string };
+}
+const { options } = Astro.props;
+---
+
+<section class="flex flex-col gap-3 p-4 rounded-2xl bg-cms-surface border border-cms-border">
+  <h3 data-notes-title class="text-sm font-cms-display text-cms-main">{options?.greeting ?? 'Notas'}</h3>
+  <p data-notes-info class="text-xs text-cms-muted"></p>
+  <button
+    type="button"
+    data-notes-action
+    class="self-start px-3 py-1.5 rounded-xl bg-cms-accent/15 hover:bg-cms-accent text-cms-accent hover:text-white text-xs font-semibold transition-colors cursor-pointer"
+  >
+    Saludar
+  </button>
+</section>
+
+<script>
+  import { registerExtension } from '@gammastudio/cms-worker/admin';
+
+  registerExtension('notas', (root, ctx) => {
+    const info = root.querySelector('[data-notes-info]');
+    const render = () => {
+      if (info) ctx.dom.setText(info, `Sitio: ${String(ctx.store.get('website.name', 'sin nombre'))}`);
+    };
+    render();
+    const off = ctx.store.subscribe(render);
+    const button = root.querySelector('[data-notes-action]');
+    const onClick = async () => {
+      if (await ctx.confirm({ title: 'Saludar', message: '¿Mostrar un aviso?' })) ctx.toast('¡Hola!', 'success');
+    };
+    button?.addEventListener('click', onClick);
+    return () => {
+      off();
+      button?.removeEventListener('click', onClick);
+    };
+  });
+</script>

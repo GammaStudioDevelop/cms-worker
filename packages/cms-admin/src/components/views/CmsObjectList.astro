@@ -1,0 +1,16 @@
+---
+/**
+ * Vista de la pestaña `object_list`: contenedor de la lista y la plantilla de la fila. Los objetos salen del
+ * borrador del navegador: `views/objectList.ts` dibuja las filas al montar (el marcado está en CmsListRow).
+ */
+import type { TabConfig } from '../../config/types.ts';
+import CmsListRow from './CmsListRow.astro';
+
+interface Props {
+  tab: TabConfig;
+}
+const { tab } = Astro.props;
+---
+
+<div data-cms-view-body={tab.type} data-cms-list-mount></div>
+<CmsListRow />

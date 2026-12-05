@@ -1,0 +1,10 @@
+{
+  "success": true,
+  "data": { "website": { "name": "Tienda de Antigüedades" }, "promotions": { "promoHigh": 60, "promoLow": 30 }, "filters": ["Muebles"] },
+  "dataRev": "drev-1",
+  "products": { "products": [
+    { "id": "p1", "name": "Silla Thonet", "price": 100, "category": "Muebles", "_rev": "r1" },
+    { "id": "p2", "name": "Lámpara", "price": 200, "category": "Muebles", "_rev": "r2" }
+  ] },
+  "source": "d1"
+}

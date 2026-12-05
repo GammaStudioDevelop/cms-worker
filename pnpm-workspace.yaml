@@ -1,7 +1,9 @@
 packages:
   - packages/*
+  - packages/cms-admin/playground
 allowBuilds:
   esbuild: true
+  sharp: false
   workerd: true
 minimumReleaseAgeExclude:
   - '@cloudflare/workers-types@5.20261127.1'

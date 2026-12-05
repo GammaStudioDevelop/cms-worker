@@ -1,0 +1,106 @@
+---
+/**
+ * Barra superior: volver al sitio, menú (móvil), título del panel, estado del borrador, despliegue,
+ * restablecer, guardar y salir. Los botones los conecta boot.ts por id.
+ */
+import type { SiteConfig } from '../config/types.ts';
+import { label } from '../client/api';
+
+interface Props {
+  site: SiteConfig;
+}
+const { site } = Astro.props;
+const t = (key: string) => label(site.labels, key);
+---
+
+<header transition:name="cms-navbar" transition:animate="none" class="min-h-14 px-4 sm:px-6 bg-cms-surface/95 backdrop-blur-md border-b border-cms-border flex items-center justify-between gap-2 shrink-0 z-40">
+  <div class="flex items-center gap-3 min-w-0">
+    <a
+      href={site.homeUrl}
+      data-astro-reload
+      class="p-2 rounded-xl bg-cms-tertiary hover:bg-cms-surface text-cms-muted hover:text-cms-main transition-colors border border-cms-border hover:border-cms-accent/40 shadow-sm"
+      title={t('back')}
+      aria-label={t('back')}
+    >
+      <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M19 12H5M12 19l-7-7 7-7"></path>
+      </svg>
+    </a>
+
+    <button
+      type="button"
+      id="cms-btn-menu"
+      class="lg:hidden p-2 rounded-xl bg-cms-tertiary hover:bg-cms-surface text-cms-main transition-colors border border-cms-border cursor-pointer"
+      title={t('menu')}
+      aria-label={t('menu')}
+      aria-controls="cms-sidebar"
+      aria-expanded="false"
+    >
+      <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <line x1="3" y1="12" x2="21" y2="12"></line>
+        <line x1="3" y1="6" x2="21" y2="6"></line>
+        <line x1="3" y1="18" x2="21" y2="18"></line>
+      </svg>
+    </button>
+
+    <h1 class="hidden sm:block text-base font-cms-display tracking-tight text-cms-main truncate">{site.adminTitle}</h1>
+  </div>
+
+  <div class="flex items-center gap-2">
+    <span
+      id="cms-draft-status"
+      class="hidden items-center gap-1.5 text-xs font-medium text-amber-600"
+      title={t('draft')}
+    >
+      <span class="w-2 h-2 rounded-full bg-amber-400"></span>
+      <span class="hidden md:inline">{t('draft')}</span>
+    </span>
+    <button
+      type="button"
+      id="cms-btn-deploy"
+      class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-cms-tertiary hover:bg-cms-surface text-cms-main text-xs font-semibold transition active:scale-95 border border-cms-border cursor-pointer shadow-sm"
+      title={t('deploy')}
+    >
+      <span class="hidden sm:inline">{t('deploy')}</span>
+      <span id="cms-deploy-dot" class="w-2 h-2 rounded-full bg-amber-400"></span>
+    </button>
+    <button
+      type="button"
+      id="cms-btn-reset"
+      class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-cms-tertiary hover:bg-cms-surface text-cms-muted hover:text-cms-main text-xs font-medium transition-colors border border-cms-border cursor-pointer"
+      title={t('reset')}
+    >
+      <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
+        <path d="M3 3v5h5"></path>
+      </svg>
+      <span class="hidden sm:inline">{t('reset')}</span>
+    </button>
+    <button
+      type="button"
+      id="cms-btn-save"
+      class="flex items-center gap-1.5 px-4 py-1.5 rounded-xl bg-cms-accent hover:bg-cms-accent-dark text-white text-xs font-bold transition-colors shadow-md active:scale-95 border border-cms-accent/40 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+      title={t('save')}
+    >
+      <svg data-cms-spinner class="hidden w-3.5 h-3.5 animate-spin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+        <path d="M21 12a9 9 0 1 1-6.2-8.55" stroke-linecap="round"></path>
+      </svg>
+      <svg data-cms-icon class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+        <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path>
+        <polyline points="17 21 17 13 7 13 7 21"></polyline>
+        <polyline points="7 3 7 8 15 8"></polyline>
+      </svg>
+      <span id="cms-save-label">{t('save')}</span>
+    </button>
+    <a
+      href="/cdn-cgi/access/logout"
+      data-astro-reload
+      id="cms-btn-logout"
+      class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-cms-tertiary hover:bg-cms-surface text-cms-muted hover:text-cms-main text-xs font-medium transition-colors border border-cms-border"
+      title={t('logout')}
+    >
+      <span class="hidden sm:inline">{t('logout')}</span>
+      <span class="sm:hidden" aria-hidden="true">⎋</span>
+    </a>
+  </div>
+</header>

@@ -1,0 +1,56 @@
+{
+  "name": "@gammastudio/cms-admin",
+  "version": "0.5.0",
+  "private": true,
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "github:GammaStudioDevelop/cms-worker",
+    "directory": "packages/cms-admin"
+  },
+  "type": "module",
+  "keywords": [
+    "astro-component"
+  ],
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts",
+    "./styles/cms.css": "./styles/cms.css",
+    "./schema/*": "./schema/*",
+    "./components/*": "./src/components/*"
+  },
+  "bin": {
+    "cms-admin": "./bin/cms-admin.mjs"
+  },
+  "files": [
+    "src",
+    "styles",
+    "schema",
+    "bin"
+  ],
+  "peerDependencies": {
+    "astro": ">=7",
+    "tailwindcss": ">=4"
+  },
+  "dependencies": {
+    "@jsquash/avif": "2.1.1",
+    "@jsquash/webp": "1.5.0"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "astro": "^7.3.6",
+    "eslint": "^10.16.0",
+    "happy-dom": "^21.0.4",
+    "tailwindcss": "^4.3.2",
+    "typescript": "^5.9.0",
+    "typescript-eslint": "^8.74.0",
+    "vitest": "^4.1.12"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "lint": "eslint src",
+    "build:schema": "node schema/build.mjs"
+  }
+}
