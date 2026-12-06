@@ -2,6 +2,12 @@
 
 Formato: cada versión lista **Seguridad** primero, para saber qué sitios hay que actualizar.
 
+## [0.5.1] - 2026-12-06
+
+### Cambios
+- Panel: el pie "Desarrollado por" del menú lateral va en columna (texto arriba, logo abajo) para que no se corte en dos renglones.
+- `.gitattributes` con `eol=lf`: en Windows con `core.autocrlf=true` el checkout dejaba CRLF y fallaban los tests que leen plantillas y el schema.
+
 ## [0.5.0] - 2026-12-05
 
 Panel de administración compartido. El Worker (`@gammastudio/cms-worker`) no cambia: los sitios que no usan el panel nuevo pueden actualizar sin tocar nada.

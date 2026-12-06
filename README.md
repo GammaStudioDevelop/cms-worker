@@ -4,7 +4,7 @@ Librería para armar el backend de un CMS liviano sobre **Cloudflare Workers**: 
 
 Qué resuelve: login con Access (validación del JWT), CSRF, lectura/escritura de `data.json` y `products.json` con control de concurrencia, subida validada de imágenes (optimizadas en el panel, en el navegador), servido de imágenes, deploy hook, redirección canónica e IndexNow opcional.
 
-## Estado (v0.5.0)
+## Estado (v0.5.1)
 
 | Pieza | Estado |
 | --- | --- |
