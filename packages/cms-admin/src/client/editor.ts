@@ -6,6 +6,8 @@
  * - Escribe el borrador del editor abierto en `cms:<site>:entry` para retomarlo si se cambia de página.
  */
 import type { FieldConfig } from '../config/types.ts';
+import type { EditorPrice } from './collections';
+import { h } from './dom';
 import { readEntry, writeEntry } from './draft';
 import { createFieldGroup, type FieldContext, type FieldGroup } from './fields';
 import type { Dict } from './paths';
@@ -35,6 +37,8 @@ export interface EntryEditorOptions {
   noun: string;
   /** Título de la entrada para el encabezado (vacío = solo el sustantivo). */
   titleOf?: (values: Dict) => string;
+  /** Precio que se muestra junto al título y se actualiza al editar (null = no mostrar). */
+  priceOf?: (values: Dict) => EditorPrice | null;
   fieldContext?: FieldContext;
   /** Id de la entrada (filtro "Solo este producto" de la biblioteca de imágenes). */
   itemId?: string;
@@ -117,6 +121,7 @@ export function openEntryEditor(opts: EntryEditorOptions, doc: Document = docume
 
   const panel = modal.firstElementChild as HTMLElement;
   const titleEl = slotOf(modal, 'title');
+  const priceEl = modal.querySelector<HTMLElement>('[data-slot="price"]');
   const fieldsEl = slotOf(modal, 'fields');
   const deleteBtn = slotOf(modal, 'delete');
   const cancelBtn = slotOf(modal, 'cancel');
@@ -136,8 +141,31 @@ export function openEntryEditor(opts: EntryEditorOptions, doc: Document = docume
     const title = (opts.titleOf?.(merged()) ?? '').trim();
     return `${opts.isNew ? 'Nuevo' : 'Editar'}: ${title || opts.noun}`;
   };
+  const paintPrice = () => {
+    if (!priceEl) return;
+    const p = opts.priceOf?.(merged()) ?? null;
+    if (!p) {
+      priceEl.replaceChildren();
+      priceEl.hidden = true;
+      priceEl.classList.replace('flex', 'hidden');
+      return;
+    }
+    priceEl.replaceChildren(
+      ...(p.discount
+        ? [
+            h('span', { class: 'text-xs text-cms-muted line-through' }, p.discount.original),
+            h('span', { class: 'font-bold' }, p.discount.final),
+            h('span', { class: 'px-2 py-0.5 rounded-lg bg-rose-600 text-white text-xs font-bold' }, `-${p.discount.percent}%`),
+          ]
+        : [h('span', { class: 'font-bold' }, p.price)]),
+    );
+    priceEl.setAttribute('aria-label', p.discount ? p.discount.label : `Precio: ${p.price}`);
+    priceEl.hidden = false;
+    priceEl.classList.replace('hidden', 'flex');
+  };
   const paintTitle = () => {
     titleEl.textContent = heading();
+    paintPrice();
   };
   paintTitle();
 

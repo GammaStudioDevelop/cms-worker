@@ -537,7 +537,7 @@ export function validateConfig(input: unknown): ValidateResult {
     str(card, 'title', p, { required: true });
     oneOf(card, 'subtitleFormat', p, SUBTITLE_FORMATS);
     str(card, 'emptySubtitle', p);
-    for (const k of ['title', 'subtitle', 'image', 'chips']) {
+    for (const k of ['title', 'subtitle', 'image', 'chips', 'footer']) {
       const name = k === 'title' ? (isStr(card[k]) ? card[k] : undefined) : str(card, k, p);
       if (name && fieldNames.size > 0 && !fieldNames.has(name)) warn(joinPath(p, k), `No existe un campo "${name}" en \`fields\`.`);
     }

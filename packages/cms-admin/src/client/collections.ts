@@ -215,7 +215,8 @@ export function itemTitle(item: Item, tab: CollectionTab): string {
 function badgeText(badge: CardBadge, value: unknown, ctx: FieldContext): CardBadgeView | null {
   const tone: BadgeTone = badge.tone ?? 'accent';
   const position: BadgePosition = badge.position ?? 'top';
-  const view = (label: string): CardBadgeView => ({ text: interpolateLabel(label, ctx), tone, position });
+  // `{value}` = valor del propio campo (p. ej. "-{value}%" con el porcentaje de descuento).
+  const view = (label: string): CardBadgeView => ({ text: interpolateLabel(label.replaceAll('{value}', asText(value).trim()), ctx), tone, position });
   if (badge.map) {
     if (value === undefined || value === null) return null;
     const hit = badge.map[String(value)];
@@ -265,6 +266,34 @@ export function buildDiscount(item: Item, card: CardConfig, ctx: FieldContext = 
   return null;
 }
 
+/** Precio para la cabecera del editor: el mismo de la tarjeta (con descuento si corresponde). */
+export interface EditorPrice {
+  price: string;
+  discount: CardDiscount | null;
+}
+
+/** null si el ítem todavía no tiene precio (no se muestra nada en la cabecera). */
+export function editorPrice(item: Item, tab: CollectionTab, ctx: FieldContext = {}): EditorPrice | null {
+  const field = tab.card.subtitle;
+  if (!field || !(Number(getPath(item, field)) > 0)) return null;
+  return { price: formatCurrency(getPath(item, field)), discount: buildDiscount(item, tab.card, ctx) };
+}
+
+/**
+ * Texto de `card.footer`: talles (`[{name, stock}]`) solo con stock, listas de textos unidas, texto o número tal cual.
+ * Todo separado con " · ", como las fechas.
+ */
+function footerText(value: unknown): string {
+  if (Array.isArray(value)) {
+    return value
+      .map((v) => (v && typeof v === 'object' ? ((v as Dict).stock === false ? '' : asText((v as Dict).name)) : asText(v)))
+      .map((s) => s.trim())
+      .filter(Boolean)
+      .join(' · ');
+  }
+  return value === undefined || value === null || typeof value === 'object' ? '' : asText(value).trim();
+}
+
 /** Datos para el aviso de vigencia de la tarjeta (pestañas temporales). */
 export interface CardTemporal {
   data: unknown;
@@ -307,6 +336,8 @@ export function buildCard(item: Item, tab: CollectionTab, ctx: FieldContext = {}
       .filter(Boolean);
     dates = parts.length ? parts.join(' · ') : 'Nuevo (sin guardar)';
   }
+  const footer = card.footer ? footerText(getPath(item, card.footer)) : '';
+  if (footer) dates = dates ? `${dates} · ${footer}` : footer;
   return {
     title: itemTitle(item, tab) || 'Sin título',
     subtitle,

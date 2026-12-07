@@ -100,8 +100,29 @@ describe('number (y alias)', () => {
     const i = createFieldWidget(f({ type: 'int' }), 3);
     type(input(i.el), '4.7');
     expect(i.getValue()).toBe(5);
-    expect(input(i.el).step).toBe('1');
+    const up = i.el.querySelector<HTMLButtonElement>('[data-step="up"]')!;
+    const down = i.el.querySelector<HTMLButtonElement>('[data-step="down"]')!;
+    up.click();
+    expect(i.getValue()).toBe(6);
+    down.click();
+    down.click();
+    expect(i.getValue()).toBe(4);
     expect(typeof createFieldWidget(f({ type: 'integer' }), '7').getValue()).toBe('number');
+  });
+
+  it('flechas: respetan step, min/max y ↑/↓ del teclado; sin flechas nativas', () => {
+    const w = createFieldWidget(f({ type: 'number', step: 5, min: 0, max: 12 }), 8);
+    const el = input(w.el);
+    expect(el.type).toBe('text');
+    w.el.querySelector<HTMLButtonElement>('[data-step="up"]')!.click();
+    expect(w.getValue()).toBe(12);
+    el.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
+    expect(w.getValue()).toBe(7);
+    for (let k = 0; k < 3; k++) el.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
+    expect(w.getValue()).toBe(0);
+    const d = createFieldWidget(f({ type: 'float' }), 1.1);
+    d.el.querySelector<HTMLButtonElement>('[data-step="up"]')!.click();
+    expect(d.getValue()).toBe(1.11);
   });
 
   it('min/max/required', () => {

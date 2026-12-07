@@ -2,6 +2,19 @@
 
 Formato: cada versión lista **Seguridad** primero, para saber qué sitios hay que actualizar.
 
+## [0.5.2] - 2026-12-07
+
+Solo el panel; el Worker no cambia.
+
+### Cambios
+- Editor: el precio se muestra junto al título (con descuento: original tachado, final y pastilla "-X%") y se actualiza mientras se edita. Usa el mismo cálculo que la tarjeta. Solo con `card.subtitleFormat: "currency"`.
+- `card.footer`: campo que se muestra abajo a la izquierda de la tarjeta, separado con " · " (de un campo `variants`, solo los talles con stock).
+- Badges: el `label` admite `{value}`, el valor del propio campo (`"-{value}%"`).
+- Campo `number`: flechas propias para subir y bajar (respetan `step`, `min`, `max` y ↑/↓ del teclado) en lugar de las nativas del navegador.
+- `textarea`: crece con el texto (`field-sizing: content`) de ~3 a 6 líneas; después, barra de desplazamiento.
+- Toggle apagado con el color principal translúcido (antes usaba un color que el tema no configura).
+- Ícono `shirt` redibujado con proporciones de remera.
+
 ## [0.5.1] - 2026-12-06
 
 ### Cambios

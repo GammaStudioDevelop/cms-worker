@@ -110,6 +110,50 @@ describe('tarjetas según `card`', () => {
     expect(($('[data-slot="badges-bottom"]', two) as HTMLElement).hidden).toBe(false);
   });
 
+  it('badge con {value}: muestra el valor del campo y se oculta con 0 o vacío', () => {
+    const harness = antiguedades('products');
+    const p = harness.store.doc.collections.products!.products as P[];
+    p[0]!.discount = 25;
+    p[1]!.discount = 0;
+    const tab = harness.ctx.config.tabs.find((t) => t.slug === 'products') as { card: { badges: P[] } };
+    tab.card.badges = [{ field: 'discount', label: '-{value}%', position: 'bottom' }];
+    mountCollectionGrid(harness.ctx);
+    const [one, two] = $$('article', $('[data-cms-grid]'));
+    expect($('[data-slot="badges-bottom"]', one).textContent).toBe('-25%');
+    expect(($('[data-slot="badges-bottom"]', two) as HTMLElement).hidden).toBe(true);
+  });
+
+  it('el editor muestra el precio en la cabecera, con descuento, y se actualiza al editar', () => {
+    const harness = antiguedades('products');
+    const tab = harness.ctx.config.tabs.find((t) => t.slug === 'products') as { card: P };
+    tab.card.discount = { field: 'carousel', map: { '60': 'data.promotions.promoHigh', '30': 'data.promotions.promoLow' } };
+    mountCollectionGrid(harness.ctx);
+    click($('[data-action="edit"]', $$('article', $('[data-cms-grid]'))[0]));
+    const price = $('[data-slot="price"]', $('#cms-entry-editor')) as HTMLElement;
+    expect(price.hidden).toBe(false);
+    const parts = () => $$('span', price).map((s) => s.textContent?.replace(/\D/g, ''));
+    expect(parts()).toEqual(['1200', '720', '40']);
+    expect($$('span', price)[0]!.className).toContain('line-through');
+    fillField('price', '2000');
+    expect(parts()).toEqual(['2000', '1200', '40']);
+    fillField('price', '');
+    expect(price.hidden).toBe(true);
+  });
+
+  it('card.footer: talles con stock separados con " · ", después de las fechas', () => {
+    const harness = antiguedades('products');
+    const p = harness.store.doc.collections.products!.products as P[];
+    p[0]!.talles = [{ name: 'S', stock: true }, { name: 'M', stock: false }, { name: 'L', stock: true }];
+    p[1]!.talles = [{ name: 'S', stock: false }];
+    const tab = harness.ctx.config.tabs.find((t) => t.slug === 'products') as { card: P };
+    tab.card.footer = 'talles';
+    delete tab.card.dates;
+    mountCollectionGrid(harness.ctx);
+    const [one, two] = $$('article', $('[data-cms-grid]'));
+    expect($('[data-slot="dates"]', one).textContent).toBe('S · L');
+    expect(($('[data-slot="dates"]', two) as HTMLElement).hidden).toBe(true);
+  });
+
   it('sin badges abajo, el contenedor de abajo queda oculto', () => {
     mountCollectionGrid(antiguedades('products').ctx);
     const [one] = $$('article', $('[data-cms-grid]'));

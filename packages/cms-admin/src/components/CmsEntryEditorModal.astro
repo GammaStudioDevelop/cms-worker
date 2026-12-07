@@ -9,7 +9,9 @@
 <div id="cms-entry-editor" data-state="closed" class="fixed inset-0 z-55 items-center justify-end bg-black/70 backdrop-blur-sm hidden opacity-0 transition-opacity duration-300">
   <div role="dialog" aria-modal="true" aria-labelledby="cms-entry-editor-title" class="w-full max-w-3xl h-full bg-cms-surface border-l border-cms-border shadow-2xl flex flex-col translate-x-full transition-transform duration-300 ease-out">
     <div class="px-4 sm:px-6 py-4 bg-cms-surface border-b border-cms-border flex items-center justify-between gap-3 shrink-0">
-      <h3 id="cms-entry-editor-title" data-slot="title" class="text-sm font-cms-display text-cms-main tracking-tight truncate">Editar elemento</h3>
+      <h3 id="cms-entry-editor-title" data-slot="title" class="flex-1 min-w-0 text-sm font-cms-display text-cms-main tracking-tight truncate">Editar elemento</h3>
+      <!-- Precio de la entrada (con descuento: original tachado, final y "-X%"); lo completa editor.ts. -->
+      <div data-slot="price" class="hidden shrink-0 items-center gap-2 text-sm font-cms-display text-cms-main" hidden></div>
       <button type="button" data-slot="close" aria-label="Cerrar" class="p-2 rounded-xl bg-cms-tertiary hover:bg-cms-surface text-cms-muted hover:text-cms-main transition-colors border border-cms-border cursor-pointer">
         <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
           <line x1="18" y1="6" x2="6" y2="18"></line>

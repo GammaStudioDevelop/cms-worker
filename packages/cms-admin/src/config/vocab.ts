@@ -106,7 +106,7 @@ export const TAB_KEYS_BY_TYPE = {
 
 export const SECTION_KEYS = ['title', 'description', 'type', 'rootKey', 'itemLabel', 'displayField', 'secondaryTemplate', 'imageField', 'badgeField', 'newEntryPosition', 'fields'] as const;
 
-export const CARD_KEYS = ['title', 'subtitle', 'subtitleFormat', 'emptySubtitle', 'image', 'chips', 'badges', 'flags', 'dates', 'discount'] as const;
+export const CARD_KEYS = ['title', 'subtitle', 'subtitleFormat', 'emptySubtitle', 'image', 'chips', 'badges', 'flags', 'dates', 'footer', 'discount'] as const;
 export const DISCOUNT_KEYS = ['field', 'map', 'basePrice'] as const;
 export const BADGE_KEYS = ['field', 'equals', 'map', 'label', 'tone', 'position'] as const;
 export const DUPLICATE_KEYS = ['suffix', 'reset', 'omitFields'] as const;

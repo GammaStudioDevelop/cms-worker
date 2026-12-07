@@ -164,6 +164,8 @@ export interface CardConfig {
   badges?: CardBadge[];
   flags?: Record<string, string>;
   dates?: string[];
+  /** Campo que se muestra abajo a la izquierda, separado con " · " (talles con stock, lista de textos o texto). */
+  footer?: string;
   /** Una regla o una lista: gana la primera que da un porcentaje válido (0 a 100 sin incluir). */
   discount?: CardDiscountRule | CardDiscountRule[];
 }

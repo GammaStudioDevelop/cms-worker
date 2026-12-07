@@ -14,7 +14,9 @@ export function createTextWidget(field: FieldInput, value: unknown, ctx: FieldCo
   const initial = isEmpty(value) && typeof field.default === 'string' ? field.default : str(value);
 
   const control = (isArea
-    ? h('textarea', { rows: field.rows ?? 3, class: `${INPUT_CLASS} resize-y` })
+    ? // Crece con el texto (field-sizing) entre ~3 y 6 líneas; después, barra de desplazamiento.
+      // Donde el navegador no soporta field-sizing queda fijo en `rows`.
+      h('textarea', { rows: field.rows ?? 3, class: `${INPUT_CLASS} field-sizing-content min-h-17 max-h-29 overflow-y-auto resize-none` })
     : h('input', { type: isPhone ? 'tel' : 'text', inputmode: isPhone ? 'tel' : undefined, autocomplete: 'off', class: INPUT_CLASS })) as
     | HTMLInputElement
     | HTMLTextAreaElement;

@@ -10,7 +10,7 @@ export function createBooleanWidget(field: FieldInput, value: unknown): FieldWid
   let on = typeof value === 'boolean' ? value : Boolean(field.default);
 
   const text = h('span', { class: 'text-xs' });
-  const knob = h('span', { class: 'block w-5 h-5 rounded-full bg-cms-surface shadow transform transition-transform duration-200' });
+  const knob = h('span', { class: 'block w-5 h-5 rounded-full bg-white shadow transform transition-transform duration-200' });
   const track = h('span', { class: 'relative w-11 h-6 rounded-full transition-colors duration-200 p-0.5 shrink-0', 'aria-hidden': 'true' }, knob);
   const button = h(
     'button',
@@ -31,7 +31,7 @@ export function createBooleanWidget(field: FieldInput, value: unknown): FieldWid
     button.setAttribute('aria-checked', String(on));
     text.textContent = on ? onLabel : offLabel;
     text.className = `text-xs ${on ? 'text-cms-main font-medium' : 'text-cms-muted'}`;
-    track.className = `relative w-11 h-6 rounded-full transition-colors duration-200 p-0.5 shrink-0 ${on ? 'bg-cms-accent' : 'bg-cms-secondary'}`;
+    track.className = `relative w-11 h-6 rounded-full transition-colors duration-200 p-0.5 shrink-0 ${on ? 'bg-cms-accent' : 'bg-cms-accent/25'}`;
     knob.classList.toggle('translate-x-5', on);
   }
   paint();

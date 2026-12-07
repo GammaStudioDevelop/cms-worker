@@ -340,6 +340,7 @@ Cada pestaña es una página (`/admin/cms/<slug>`). El resto de las claves depen
 | `badges` | lista | — | Etiquetas condicionales sobre la tarjeta (ofertas, sin stock). |
 | `flags` | `{ estado: campo }` | — | Estados que atenúan la tarjeta: `{ "hidden": "hidden" }` muestra "Oculto". |
 | `dates` | lista de campos de fecha | — | Fechas que se muestran en la tarjeta (publicación, vencimiento). |
+| `footer` | nombre de campo | — | Abajo a la izquierda, separado con " · " (después de `dates`): de un campo `variants` solo los talles con stock ("S · M · L"); una lista de textos, unida; un texto o número, tal cual. Vacío no muestra nada. |
 | `discount` | regla o lista de reglas | — | Precio con descuento sobre la foto (abajo). Sin descuento la tarjeta se ve igual que siempre. |
 
 **`card.badges[]`**
@@ -347,14 +348,15 @@ Cada pestaña es una página (`/admin/cms/<slug>`). El resto de las claves depen
 | Clave | Tipo | Por defecto | Qué hace |
 |---|---|---|---|
 | `field` | nombre de campo | — (obligatorio) | Campo que dispara el badge. |
-| `equals` + `label` | valor + texto | — | Muestra `label` cuando el campo vale `equals`. `label` admite `{data.<ruta>}`. |
+| `equals` + `label` | valor + texto | — | Muestra `label` cuando el campo vale `equals`; sin `equals`, cuando el campo tiene un valor (no 0 ni vacío). `label` admite `{data.<ruta>}` y `{value}` (el valor del propio campo: `"-{value}%"` muestra "-20%"). |
 | `map` | `{ valor: texto }` | — | Alternativa a `equals`/`label`: valor del campo → texto del badge. Hace falta `label` o `map`. |
 | `tone` | `default`, `accent`, `muted`, `danger`, `warning`, `info`, `success` | — | Color del badge según el tema. |
 | `position` | `"top"` \| `"bottom"` | `"top"` | `top`: arriba a la izquierda, junto a las categorías. `bottom`: abajo a la derecha de la foto, frente al precio (ideal para ofertas). |
 
 **`card.discount`** (una regla o una lista; gana la **primera** que da un porcentaje válido, mayor que 0 y menor que 100,
 sobre un precio base mayor que 0). El precio final es `round(base × (100 − porcentaje) / 100)`; se muestra el original
-tachado y al lado el final.
+tachado y al lado el final. El editor muestra lo mismo junto al título (con la pastilla "-X%") y lo actualiza mientras se
+edita; sin descuento muestra solo el precio. Requiere `subtitleFormat: "currency"`.
 
 | Clave | Tipo | Por defecto | Qué hace |
 |---|---|---|---|

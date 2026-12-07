@@ -213,13 +213,14 @@ export function buildSchema() {
       emptySubtitle: str('Texto cuando el subtítulo está vacío o es 0 (p. ej. "Consultar").'),
       image: str('Campo de imágenes: se usa la primera como foto de la tarjeta.'),
       chips: str('Campo (lista de textos) que se muestra como chips.'),
+      footer: str('Campo que se muestra abajo a la izquierda, separado con " · ": de un campo `variants` (talles) solo los que tienen stock; una lista de textos, unida; un texto o número, tal cual. Va después de `dates` si hay.'),
       badges: arr(
         obj(
           {
             field: str('Campo que dispara el badge.'),
             equals: { description: 'Muestra `label` cuando el campo vale esto.' },
-            label: str('Texto del badge; admite {data.<ruta>}.'),
-            map: dict(str('Texto del badge.'), 'Alternativa a `equals`/`label`: valor del campo -> texto (admite {data.<ruta>}).'),
+            label: str('Texto del badge; admite {data.<ruta>} y {value} (valor del propio campo, p. ej. "-{value}%").'),
+            map: dict(str('Texto del badge.'), 'Alternativa a `equals`/`label`: valor del campo -> texto (admite {data.<ruta>} y {value}).'),
             tone: choice(V.BADGE_TONES, 'Color del badge según el tema.'),
             position: choice(V.BADGE_POSITIONS, 'Dónde va sobre la foto: "top" (default, arriba a la izquierda con las categorías) o "bottom" (abajo a la derecha, frente al precio; p. ej. ofertas).'),
           },
