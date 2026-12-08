@@ -188,7 +188,9 @@ export function mountTemporalList(ctx: CmsViewContext): CmsViewCleanup {
       else step(e.key === 'ArrowUp' ? 1 : -1);
     });
     const presets = q('presets');
-    for (const months of eff.extend.options.filter((m) => m <= max)) {
+    const shortcuts = eff.extend.options.filter((m) => m <= max);
+    if (!shortcuts.length) presets?.remove();
+    for (const months of shortcuts) {
       const chip = h('button', { type: 'button', class: PRESET_CLASS, dataset: { preset: months } }, `+${months}`);
       chip.addEventListener('click', () => {
         input.value = String(months);

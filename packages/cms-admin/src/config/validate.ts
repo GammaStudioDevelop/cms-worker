@@ -522,7 +522,7 @@ export function validateConfig(input: unknown): ValidateResult {
       const ep = joinPath(p, 'extend');
       unknownKeys(ext, EXTEND_KEYS, ep);
       if (ext.options !== undefined) {
-        if (!Array.isArray(ext.options) || ext.options.length === 0) err(joinPath(ep, 'options'), 'Debe ser una lista no vacía de meses.');
+        if (!Array.isArray(ext.options)) err(joinPath(ep, 'options'), 'Debe ser una lista de meses ([] = sin atajos).');
         else
           ext.options.forEach((m, i) => {
             if (!isNum(m) || !Number.isInteger(m) || m < 1) err(joinPath(joinPath(ep, 'options'), i), `Debe ser un entero ≥ 1 (es ${describe(m)}).`);

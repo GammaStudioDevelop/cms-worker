@@ -206,6 +206,14 @@ describe('validate: errores con ruta de la clave', () => {
     expect(errs['tabs[1].lifetime']).toMatch(/solo se admite/);
   });
 
+  it('temporal: `extend.options: []` es válido (sin atajos)', () => {
+    const c = mut((cfg) => {
+      cfg.tabs[0].lifetime = 'temporal';
+      cfg.tabs[0].temporal = { extend: { options: [] } };
+    });
+    expect(errorsOf(c)['tabs[0].temporal.extend.options']).toBeUndefined();
+  });
+
   it('tarjeta: badges sin label ni map y enums', () => {
     const c = mut((cfg) => {
       cfg.tabs[0].card = { title: 'name', subtitleFormat: 'euro', badges: [{ field: 'stock' }], flags: { hidden: 3 } };

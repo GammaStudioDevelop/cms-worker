@@ -2,6 +2,13 @@
 
 Formato: cada versión lista **Seguridad** primero, para saber qué sitios hay que actualizar.
 
+## [0.5.4] - 2026-12-08
+
+Solo el panel; el Worker no cambia. Sin cambios para los sitios que no usen lo nuevo.
+
+### Cambios
+- `temporal.extend.options: []`: sin atajos de meses (+1, +3…) junto a "Extender"; queda solo el selector de meses. Antes la lista vacía era un error de validación.
+
 ## [0.5.3] - 2026-12-07
 
 Solo el panel; el Worker no cambia. Sin cambios para los sitios que no usen lo nuevo.

@@ -181,6 +181,18 @@ describe('extender en el borrador', () => {
     typeInto(input, '1');
     expect(($('[data-action="minus"]', row) as HTMLButtonElement).disabled).toBe(true);
   });
+
+  it('`extend.options: []` no dibuja atajos y el stepper sigue andando', () => {
+    const r = raw();
+    r.tabs[0].temporal.extend.options = [];
+    const x = open(parseConfig(r).config, 'por-vencer');
+    mount(x);
+    const row = rows()[0]!;
+    expect($$('[data-preset]', row)).toHaveLength(0);
+    expect($('[data-slot="presets"]', row)).toBeNull();
+    click($('[data-action="plus"]', row));
+    expect(months(row).value).toBe('7');
+  });
 });
 
 describe('capacidades del backend (`temporalEndpoints`)', () => {

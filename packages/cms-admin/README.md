@@ -390,7 +390,7 @@ edita; sin descuento muestra solo el precio. Requiere `subtitleFormat: "currency
 | `durationMonths` | `{ from?, default }` | `{ default: 6 }` | Meses de vida desde el inicio; calcula `endField` si está vacío. `from` (`"data.<clave>"`) permite que el cliente lo configure. `default` entero ≥ 1. |
 | `warningDays` | `{ from?, default }` | `{ default: 14 }` | Días antes del fin en que pasa a "por vencer". |
 | `minDays` | entero ≥ 0 | `7` | Mínimo de días desde hoy para un `endField` editado a mano. |
-| `extend.options` | lista de enteros ≥ 1 | `[1, 3, 6, 12]` | Meses que se pueden sumar con "Extender". |
+| `extend.options` | lista de enteros ≥ 1 | `[1, 3, 6, 12]` | Atajos de meses (+1, +3…) junto a "Extender". `[]` = sin atajos (queda solo el selector de meses). |
 | `extend.max` | entero ≥ 1 | `36` | Máximo de meses acumulables. |
 | `extend.via` | `"draft"` \| `"endpoint"` | `"draft"` | `draft` suma al borrador (se guarda con Guardar); `endpoint` llama a `capabilities.temporalEndpoints.extend` (y exige que exista). |
 

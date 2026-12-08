@@ -249,7 +249,7 @@ export function buildSchema() {
       minDays: int('Mínimo de días desde hoy para un `endField` editado a mano.', { minimum: 0, default: 7 }),
       extend: obj(
         {
-          options: arr(int('Meses.', { minimum: 1 }), 'Meses que se pueden sumar con "Extender".', { minItems: 1 }),
+          options: arr(int('Meses.', { minimum: 1 }), 'Atajos de meses (+1, +3…) junto a "Extender". [] = sin atajos.'),
           max: int('Máximo de meses acumulables.', { minimum: 1, default: 36 }),
           via: choice(V.EXTEND_VIA, '"draft" suma al borrador (se guarda con Guardar); "endpoint" llama a `capabilities.temporalEndpoints.extend`.', 'draft'),
         },

@@ -877,8 +877,7 @@
                     "description": "Meses.",
                     "minimum": 1
                   },
-                  "description": "Meses que se pueden sumar con \"Extender\".",
-                  "minItems": 1
+                  "description": "Atajos de meses (+1, +3…) junto a \"Extender\". [] = sin atajos."
                 },
                 "max": {
                   "type": "integer",
