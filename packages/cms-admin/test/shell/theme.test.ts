@@ -43,6 +43,12 @@ describe('buildThemeCss', () => {
     expect(buildThemeCss({ colors: { accent: '#123456' }, dark: false })).toBe(':root{--color-cms-accent:#123456;}');
   });
 
+  it('titleWeight cambia el peso de los títulos solo con un valor válido', () => {
+    expect(buildThemeCss({ titleWeight: '700', dark: false })).toContain('--font-weight-cms-heading:700;');
+    expect(buildThemeCss({ titleWeight: 'bold;}x{', dark: false })).not.toContain('font-weight-cms-heading');
+    expect(buildThemeCss({ dark: false })).not.toContain('font-weight-cms-heading');
+  });
+
   it('weight en @font-face solo con un peso o rango válido', () => {
     const ok = buildThemeCss({ fonts: { sans: { family: 'Var', src: '/fonts/var.woff2', weight: '200 800' } }, dark: false });
     expect(ok).toContain('font-weight:200 800;');

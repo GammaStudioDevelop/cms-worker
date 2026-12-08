@@ -297,6 +297,7 @@ export function validateConfig(input: unknown): ValidateResult {
         str(f, 'weight', p, { pattern: /^[1-9]00(?: [1-9]00)?$/, patternHint: 'un peso ("400") o un rango de fuente variable ("200 800")' });
       }
     }
+    str(theme, 'titleWeight', 'theme', { pattern: /^[1-9]00$/, patternHint: 'un peso de "100" a "900" ("700" = negrita)' });
     const href = str(theme, 'googleHref', 'theme');
     if (href && !/^https:\/\/fonts\.googleapis\.com\/[^\s"'<>]+$/.test(href)) {
       err('theme.googleHref', `Solo se acepta https://fonts.googleapis.com/... (es ${q(href)}).`);

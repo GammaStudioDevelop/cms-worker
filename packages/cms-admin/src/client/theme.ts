@@ -31,6 +31,8 @@ export const DEFAULT_DARK_COLORS: Readonly<Record<string, string>> = Object.free
 
 /** `font-weight` de `@font-face`: "400" o un rango de fuente variable "200 800". */
 const FONT_WEIGHT = /^[1-9]00(?: [1-9]00)?$/;
+/** `theme.titleWeight`: un solo peso, "100" a "900". */
+const TITLE_WEIGHT = /^[1-9]00$/;
 
 /** Devuelve el color si es válido (hex o rgb/hsl/oklch/oklab/lab/lch), si no `null`. */
 export function sanitizeColor(value: unknown): string | null {
@@ -109,6 +111,8 @@ export function buildThemeCss(theme: unknown): string {
   const t: Dict = isDict(theme) ? theme : {};
   const { vars: fontVars, faces } = fontCss(t.fonts);
   const light = [...colorDeclarations(t.colors, t.text), ...fontVars];
+  // Peso de los títulos (`font-cms-heading`); sin `titleWeight` heredan el peso, como antes.
+  if (typeof t.titleWeight === 'string' && TITLE_WEIGHT.test(t.titleWeight.trim())) light.push(`--font-weight-cms-heading:${t.titleWeight.trim()};`);
   const parts: string[] = [...faces];
   if (light.length) parts.push(`:root{${light.join('')}}`);
   if (t.dark !== false) {

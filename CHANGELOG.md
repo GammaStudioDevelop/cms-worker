@@ -2,6 +2,14 @@
 
 Formato: cada versión lista **Seguridad** primero, para saber qué sitios hay que actualizar.
 
+## [0.5.3] - 2026-12-07
+
+Solo el panel; el Worker no cambia. Sin cambios para los sitios que no usen lo nuevo.
+
+### Cambios
+- `theme.titleWeight`: peso de los títulos del panel (`"700"` = negrita). Los títulos llevan la clase `font-cms-heading`; sin la clave heredan el peso como antes.
+- Ícono `gift`.
+
 ## [0.5.2] - 2026-12-07
 
 Solo el panel; el Worker no cambia.

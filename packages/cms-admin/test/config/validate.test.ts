@@ -158,6 +158,7 @@ describe('validate: errores con ruta de la clave', () => {
           ok: { family: 'Plus Jakarta Sans', src: '/fonts/a.woff2' },
         },
         googleHref: 'https://evil.com/css',
+        titleWeight: 'bold',
         dark: { colors: { bg: 'oklch(0.2 0.01 250)' } },
       };
     });
@@ -169,6 +170,7 @@ describe('validate: errores con ruta de la clave', () => {
     expect(errs['theme.fonts.sans.src']).toMatch(/no permitida/);
     expect(errs['theme.fonts.display.src']).toMatch(/\.\./);
     expect(errs['theme.googleHref']).toMatch(/fonts\.googleapis\.com/);
+    expect(errs['theme.titleWeight']).toMatch(/negrita/);
     expect(errs['theme.colors.bg']).toBeUndefined();
     expect(errs['theme.dark.colors.bg']).toBeUndefined();
     expect(errs['theme.fonts.ok.family']).toBeUndefined();

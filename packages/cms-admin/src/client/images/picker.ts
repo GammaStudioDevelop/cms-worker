@@ -67,7 +67,7 @@ export function openImagePicker(deps: PickerDeps, req: PickerRequest): Promise<I
     let backfilling = false;
     const previouslyFocused = document.activeElement instanceof HTMLElement ? document.activeElement : null;
 
-    const title = h('h3', { id: 'cms-picker-title', class: 'text-sm font-cms-display text-cms-main tracking-tight truncate' }, 'Biblioteca de imágenes');
+    const title = h('h3', { id: 'cms-picker-title', class: 'text-sm font-cms-display font-cms-heading text-cms-main tracking-tight truncate' }, 'Biblioteca de imágenes');
     const subtitle = h(
       'p',
       { class: 'text-xs text-cms-muted truncate' },

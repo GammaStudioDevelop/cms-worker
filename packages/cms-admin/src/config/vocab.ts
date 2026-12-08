@@ -63,7 +63,7 @@ export const CAPABILITY_KEYS = ['storage', 'itemEndpoint', 'temporalEndpoints'] 
 export const IMAGES_KEYS = ['optimizeImages', 'variants', 'removeBackground'] as const;
 export const OPTIMIZE_KEYS = ['enabled', 'maxSize', 'heroMaxSize', 'webpQuality', 'formats', 'heroFormats', 'avifQuality'] as const;
 
-export const THEME_KEYS = ['colors', 'text', 'fonts', 'googleHref', 'dark'] as const;
+export const THEME_KEYS = ['colors', 'text', 'fonts', 'googleHref', 'titleWeight', 'dark'] as const;
 export const THEME_DARK_KEYS = ['colors', 'text'] as const;
 export const FONT_KEYS = ['family', 'src', 'weight'] as const;
 

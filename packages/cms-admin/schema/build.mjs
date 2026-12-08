@@ -396,6 +396,7 @@ export function buildSchema() {
         additionalProperties: false,
       },
       googleHref: str('Alternativa a `fonts.*.src`: hoja de Google Fonts (solo host fonts.googleapis.com).', { pattern: '^https://fonts\\.googleapis\\.com/[^\\s"\'<>]+$' }),
+      titleWeight: str('Peso de los títulos del panel (los que usan la fuente `display`): "700" para negrita. Por defecto, el peso normal. La fuente tiene que tener ese peso (archivo o `googleHref`); si no, el navegador la engrosa a mano.', { pattern: '^[1-9]00$' }),
       dark: {
         description:
           'Modo oscuro: sigue la preferencia del sistema. Sin esta clave usa neutros oscuros del paquete (el acento se mantiene); un objeto pisa solo lo que cambia; `false` lo apaga.',

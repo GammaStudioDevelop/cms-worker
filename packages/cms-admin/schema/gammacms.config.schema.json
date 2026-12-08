@@ -257,6 +257,11 @@
           "description": "Alternativa a `fonts.*.src`: hoja de Google Fonts (solo host fonts.googleapis.com).",
           "pattern": "^https://fonts\\.googleapis\\.com/[^\\s\"'<>]+$"
         },
+        "titleWeight": {
+          "type": "string",
+          "description": "Peso de los títulos del panel (los que usan la fuente `display`): \"700\" para negrita. Por defecto, el peso normal. La fuente tiene que tener ese peso (archivo o `googleHref`); si no, el navegador la engrosa a mano.",
+          "pattern": "^[1-9]00$"
+        },
         "dark": {
           "description": "Modo oscuro: sigue la preferencia del sistema. Sin esta clave usa neutros oscuros del paquete (el acento se mantiene); un objeto pisa solo lo que cambia; `false` lo apaga.",
           "oneOf": [
@@ -498,7 +503,7 @@
         },
         "icon": {
           "type": "string",
-          "description": "Ícono de trazo que se muestra en el menú y en el título de la sección, a la izquierda del texto. Es independiente del `title`: el panel no agrega ni quita emojis (para no ver los dos, no pongas emoji en el título). Con un nombre desconocido no se dibuja nada (aviso al validar). Válidos: settings, tags, tag, star, clock, eye-off, trash, shirt, palette, image, brand, box, wrench, truck, scale, review, pin, moto, kitchen, guests, camera, bolt, gear, home, info, users, calendar, list, phone, file, link."
+          "description": "Ícono de trazo que se muestra en el menú y en el título de la sección, a la izquierda del texto. Es independiente del `title`: el panel no agrega ni quita emojis (para no ver los dos, no pongas emoji en el título). Con un nombre desconocido no se dibuja nada (aviso al validar). Válidos: settings, tags, tag, star, clock, eye-off, trash, shirt, palette, image, brand, box, wrench, truck, scale, review, pin, moto, kitchen, guests, camera, bolt, gear, home, info, users, gift, calendar, list, phone, file, link."
         },
         "group": {
           "type": "string",

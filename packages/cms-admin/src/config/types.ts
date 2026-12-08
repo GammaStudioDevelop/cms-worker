@@ -74,6 +74,8 @@ export interface ThemeConfig {
   text: Record<string, string>;
   fonts: Record<string, FontConfig>;
   googleHref?: string;
+  /** Peso de los títulos del panel (los que usan la fuente `display`): "700" para negrita. Por defecto, el peso normal. */
+  titleWeight?: string;
   /** Modo oscuro (sigue al sistema). Por defecto usa neutros oscuros del paquete; `false` lo apaga. */
   dark?: false | { colors?: Record<string, string>; text?: Record<string, string> };
 }

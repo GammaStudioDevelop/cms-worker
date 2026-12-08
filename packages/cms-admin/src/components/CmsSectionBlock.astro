@@ -14,7 +14,7 @@ const { title, description, index } = Astro.props;
 
 <section id={`cms-section-${index}`} class="flex flex-col gap-3 scroll-mt-4">
   <div class="flex flex-col gap-1">
-    <h3 data-cms-heading class="text-sm font-cms-display text-cms-main tracking-tight">{title}</h3>
+    <h3 data-cms-heading class="text-sm font-cms-display font-cms-heading text-cms-main tracking-tight">{title}</h3>
     {description && <p class="text-xs text-cms-muted leading-relaxed">{description}</p>}
   </div>
   <div data-section-body={index}>
